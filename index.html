@@ -309,7 +309,7 @@ async function searchPhotos() {
   const status = document.getElementById('searchStatus'), results = document.getElementById('searchResults'), attrib = document.getElementById('searchAttrib');
   status.textContent = 'Searching...'; results.innerHTML = ''; attrib.innerHTML = '';
   try {
-    const res = await fetch(`https://api.unsplash.com/search/photos?query=${encodeURIComponent(q)}&per_page=12&orientation=squarish&client_id=${UNSPLASH_KEY}`);
+    const res = await fetch(`https://corsproxy.io/?url=${encodeURIComponent("https://api.unsplash.com/search/photos?query="+encodeURIComponent(q)+"&per_page=12&orientation=squarish&client_id="+UNSPLASH_KEY)}`);
     if (!res.ok) throw new Error('API error ' + res.status);
     const data = await res.json();
     if (!data.results.length) { status.textContent = 'No results. Try another search.'; return; }
