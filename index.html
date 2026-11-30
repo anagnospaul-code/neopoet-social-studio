@@ -1,0 +1,3626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Theresa's Trivia Thursday</title>
+<!-- Firebase Compat SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@400;500;600;700;800&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#F5C842;--gold-d:#C9A020;--gold-l:#FFF3B0;
+  --cream:#FDF8F0;--dim:rgba(253,248,240,0.55);
+  --green:#1E8A5A;--green-l:rgba(30,138,90,0.15);
+  --red:#C0392B;
+  --card:rgba(255,255,255,0.06);--border:rgba(245,200,66,0.18);
+  --bf:rgba(255,255,255,0.08);
+}
+body{background:linear-gradient(145deg,#1A0F2E 0%,#3B1F6A 50%,#1A0F2E 100%);
+min-height:100vh;font-family:'Inter',sans-serif;color:var(--cream);
+display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+
+/* NAV */
+.nav{display:flex;align-items:center;justify-content:space-between;
+padding:0.7rem 1.25rem;border-bottom:1px solid var(--border);background:rgba(0,0,0,0.25);flex-shrink:0;}
+.nav-title{font-family:'Playfair Display',serif;font-size:1rem;font-weight:700;
+background:linear-gradient(135deg,var(--gold),var(--gold-l));
+-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+
+/* TABS */
+.tabs{display:flex;gap:0.2rem;background:rgba(0,0,0,0.2);
+border-bottom:1px solid var(--border);padding:0.5rem 1.25rem 0;flex-shrink:0;}
+.tab{padding:0.5rem 1rem;border-radius:10px 10px 0 0;font-size:0.8rem;font-weight:700;
+cursor:pointer;border:none;background:transparent;color:var(--dim);
+letter-spacing:0.03em;transition:all 0.15s;border:1px solid transparent;border-bottom:none;}
+.tab:hover{color:var(--cream);background:rgba(255,255,255,0.05);}
+.tab.active{background:rgba(245,200,66,0.1);color:var(--gold);
+border-color:var(--border);border-bottom:1px solid #1A0F2E;}
+
+/* PAGES */
+.page{display:none;flex:1;overflow-y:auto;}
+.page.active{display:flex;flex-direction:column;}
+
+/* GAME LAYOUT */
+.game-layout{display:grid;grid-template-columns:1fr 320px;gap:1rem;
+padding:1rem;width:100%;overflow:visible;}
+@media(max-width:720px){.game-layout{grid-template-columns:1fr;overflow:auto;}}
+
+/* PANELS */
+.panel{background:var(--card);border:1px solid var(--border);border-radius:14px;
+overflow:hidden;display:flex;flex-direction:column;}
+.panel-head{padding:0.7rem 1rem;border-bottom:1px solid var(--border);
+display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.panel-head h2{font-size:0.76rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--gold);}
+.panel-body{padding:0.8rem;overflow-y:auto;flex:1;}
+
+/* ROUND BANNER */
+.round-banner{background:linear-gradient(135deg,rgba(245,200,66,0.12),rgba(90,50,146,0.25));
+border:1px solid var(--gold);border-radius:12px;padding:0.7rem 1rem;margin-bottom:0.8rem;
+display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-shrink:0;}
+.round-info h3{font-family:'Playfair Display',serif;font-size:0.95rem;font-weight:700;color:var(--gold);}
+.round-info p{font-size:0.71rem;color:var(--dim);margin-top:0.12rem;}
+.q-progress{font-size:0.76rem;font-weight:700;color:var(--cream);
+background:rgba(0,0,0,0.3);padding:0.25rem 0.6rem;border-radius:6px;white-space:nowrap;}
+
+/* TIMER */
+.timer-bar{background:rgba(0,0,0,0.25);border:1px solid var(--border);
+border-radius:12px;padding:0.7rem 1rem;margin-bottom:0.75rem;
+display:flex;align-items:center;gap:0.8rem;flex-shrink:0;}
+.timer-display{font-family:'Playfair Display',serif;font-size:2.1rem;font-weight:900;
+color:var(--gold);min-width:60px;text-align:center;line-height:1;transition:color 0.3s;}
+.timer-display.warning{color:#FF8C42;}
+.timer-display.danger{color:#FF4444;animation:pulse 0.6s infinite alternate;}
+@keyframes pulse{from{opacity:1;}to{opacity:0.4;}}
+.timer-track{flex:1;height:8px;background:rgba(255,255,255,0.08);border-radius:50px;overflow:hidden;}
+.timer-fill{height:100%;border-radius:50px;transition:width 0.9s linear,background 0.3s;
+background:linear-gradient(90deg,var(--gold-d),var(--gold));}
+.timer-fill.warning{background:linear-gradient(90deg,#E06010,#FF8C42);}
+.timer-fill.danger{background:linear-gradient(90deg,#AA0000,#FF4444);}
+.timer-controls{display:flex;gap:0.4rem;align-items:center;}
+.timer-set{display:flex;gap:0.3rem;}
+.timer-set button{width:28px;height:28px;border-radius:6px;border:1px solid var(--border);
+background:rgba(255,255,255,0.06);color:var(--cream);cursor:pointer;font-size:0.78rem;
+font-weight:700;transition:background 0.15s;}
+.timer-set button:hover{background:rgba(255,255,255,0.12);}
+
+/* QUESTION DISPLAY */
+.question-display{background:rgba(0,0,0,0.25);border:1px solid var(--border);
+border-radius:12px;padding:1rem;margin-bottom:0.75rem;}
+.q-number{font-size:0.72rem;color:var(--gold);font-weight:700;margin-bottom:0.4rem;}
+.q-text{font-size:1rem;font-weight:600;line-height:1.5;color:var(--cream);}
+.q-text.placeholder{color:var(--dim);font-weight:400;font-style:italic;font-size:0.88rem;}
+.answer-box{background:var(--green-l);border:1px solid rgba(30,138,90,0.4);
+border-radius:10px;padding:0.6rem 0.85rem;margin-top:0.65rem;display:none;}
+.answer-box .a-label{font-size:0.63rem;font-weight:700;text-transform:uppercase;
+letter-spacing:0.1em;color:#4ddd99;margin-bottom:0.18rem;}
+.answer-box .a-text{font-size:0.92rem;font-weight:600;color:#7FFFC4;}
+
+/* BUTTONS */
+.btn{padding:0.42rem 0.85rem;border-radius:8px;font-size:0.8rem;font-weight:600;
+border:none;cursor:pointer;transition:all 0.15s;font-family:'Inter',sans-serif;}
+.btn-gold{background:linear-gradient(135deg,var(--gold-d),var(--gold));color:#1A0F2E;}
+.btn-gold:hover{filter:brightness(1.1);}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--cream);}
+.btn-outline:hover{background:rgba(255,255,255,0.08);}
+.btn-green{background:var(--green);color:#fff;}
+.btn-green:hover{filter:brightness(1.12);}
+.btn-red-sm{background:rgba(192,57,43,0.85);color:#fff;padding:0.25rem 0.5rem;
+font-size:0.73rem;border-radius:6px;border:none;cursor:pointer;font-family:'Inter',sans-serif;}
+.btn-red-sm:hover{filter:brightness(1.2);}
+.btn-blue{background:rgba(26,78,155,0.85);color:#fff;padding:0.25rem 0.5rem;
+font-size:0.73rem;border-radius:6px;border:none;cursor:pointer;font-family:'Inter',sans-serif;}
+.btn-blue:hover{filter:brightness(1.2);}
+.btn-sm{padding:0.28rem 0.62rem;font-size:0.75rem;}
+.btn-purple{background:rgba(120,50,200,0.85);color:#fff;padding:0.28rem 0.65rem;
+font-size:0.75rem;border-radius:7px;border:none;cursor:pointer;font-family:'Inter',sans-serif;font-weight:700;}
+.btn-purple:hover{filter:brightness(1.2);}
+.btn:disabled{opacity:0.35;cursor:not-allowed;}
+
+/* CATEGORY PILLS */
+.cat-row{display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.65rem;}
+.cat-pill{padding:0.25rem 0.7rem;border-radius:50px;font-size:0.72rem;font-weight:700;
+cursor:pointer;border:1px solid var(--bf);background:rgba(0,0,0,0.2);color:var(--dim);
+transition:all 0.15s;white-space:nowrap;}
+.cat-pill:hover{border-color:rgba(245,200,66,0.4);color:var(--cream);}
+.cat-pill.active{background:rgba(245,200,66,0.15);border-color:var(--gold);color:var(--gold);}
+
+/* Q LIST (game) */
+.q-list{display:flex;flex-direction:column;gap:0.38rem;}
+.q-item{background:rgba(0,0,0,0.2);border:1px solid var(--bf);
+border-radius:9px;padding:0.5rem 0.75rem;cursor:pointer;transition:border-color 0.15s;
+display:flex;align-items:flex-start;gap:0.5rem;}
+.q-item:hover{border-color:rgba(245,200,66,0.4);}
+.q-item.active{border-color:var(--gold);background:rgba(245,200,66,0.07);}
+.q-item.used{opacity:0.6;}
+.q-item.used .q-item-text{text-decoration:line-through;text-decoration-color:rgba(77,221,153,0.5);}
+.q-item-meta{font-size:0.63rem;font-weight:700;color:var(--dim);text-transform:uppercase;margin-bottom:0.12rem;}
+.q-item-text{font-size:0.8rem;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.q-used-badge{font-size:0.6rem;font-weight:700;color:#4ddd99;background:rgba(30,138,90,0.25);
+border:1px solid rgba(77,221,153,0.3);border-radius:50px;padding:0.08rem 0.35rem;
+white-space:nowrap;flex-shrink:0;margin-top:0.12rem;}
+
+/* SCOREBOARD */
+.player-list{display:flex;flex-direction:column;gap:0.38rem;}
+.player-row{background:rgba(0,0,0,0.2);border:1px solid var(--bf);
+border-radius:10px;padding:0.48rem 0.72rem;display:flex;align-items:center;gap:0.5rem;}
+.player-row.advancing{border-color:var(--gold);background:rgba(245,200,66,0.07);}
+.player-row.winner{border-color:#4ddd99;background:rgba(30,138,90,0.15);}
+.player-row.tied{border-color:#C084FC;background:rgba(120,50,200,0.1);}
+.player-rank{font-size:0.75rem;font-weight:800;color:var(--dim);width:20px;flex-shrink:0;text-align:center;}
+.player-rank.r1{color:#FFD700;}.player-rank.r2{color:#C0C0C0;}.player-rank.r3{color:#CD7F32;}
+.player-name{flex:1;font-size:0.85rem;font-weight:600;color:var(--cream);overflow:hidden;text-overflow:ellipsis;}
+.player-tag{font-size:0.58rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;
+padding:0.1rem 0.4rem;border-radius:50px;margin-right:0.18rem;}
+.tag-advance{background:rgba(245,200,66,0.2);color:var(--gold);border:1px solid rgba(245,200,66,0.4);}
+.tag-winner{background:rgba(30,138,90,0.3);color:#4ddd99;border:1px solid rgba(77,221,153,0.4);}
+.tag-tie{background:rgba(120,50,200,0.3);color:#C084FC;border:1px solid rgba(192,132,252,0.4);}
+.score-controls{display:flex;align-items:center;gap:0.22rem;flex-shrink:0;}
+.score-val{font-size:0.92rem;font-weight:800;color:var(--gold);min-width:24px;text-align:center;}
+.score-btn{width:22px;height:22px;border-radius:5px;border:none;cursor:pointer;
+font-size:0.88rem;font-weight:700;display:flex;align-items:center;justify-content:center;}
+.score-btn.plus{background:var(--green);color:#fff;}
+.score-btn.minus{background:rgba(255,255,255,0.1);color:var(--cream);}
+.score-btn:hover{filter:brightness(1.2);}
+.add-player-row{display:flex;gap:0.5rem;margin-top:0.7rem;}
+.add-player-row input{flex:1;}
+
+/* HALL OF FAME */
+.hof-section{margin-top:0.75rem;border-top:1px solid var(--border);padding-top:0.6rem;}
+.hof-header{display:flex;align-items:center;justify-content:space-between;cursor:pointer;
+padding:0.2rem 0;user-select:none;}
+.hof-title{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;
+color:var(--gold);opacity:0.8;}
+.hof-toggle{font-size:0.68rem;color:var(--dim);transition:transform 0.2s;}
+.hof-toggle.open{transform:rotate(180deg);}
+.hof-list{margin-top:0.5rem;display:flex;flex-direction:column;gap:0.3rem;}
+.hof-row{display:flex;align-items:center;gap:0.5rem;padding:0.35rem 0.6rem;
+background:rgba(0,0,0,0.2);border-radius:8px;border-left:3px solid var(--gold);}
+.hof-medal{font-size:1.1rem;flex-shrink:0;}
+.hof-info{flex:1;}
+.hof-name{font-size:0.82rem;font-weight:700;color:var(--cream);}
+.hof-date{font-size:0.62rem;color:var(--dim);}
+.hof-prize{font-size:0.72rem;font-weight:700;color:#4ddd99;}
+
+/* MEMBERS / POINTS TAB */
+.mb-card{background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:12px;padding:0.8rem 1rem;margin-bottom:0.5rem;}
+.mb-row{display:flex;align-items:center;gap:0.6rem;padding:0.45rem 0.5rem;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,0.02);margin-bottom:0.3rem;}
+.mb-row:hover{background:rgba(255,255,255,0.05);}
+.mb-name{flex:1;font-size:0.85rem;font-weight:700;color:var(--cream);}
+.mb-pts{font-size:0.9rem;font-weight:800;color:var(--gold);min-width:3rem;text-align:right;}
+.mb-badge{font-size:0.62rem;font-weight:700;padding:0.15rem 0.4rem;border-radius:20px;white-space:nowrap;}
+.mb-badge-finals{background:rgba(77,221,153,0.2);color:#4ddd99;border:1px solid rgba(77,221,153,0.4);}
+.mb-badge-w1{background:rgba(192,132,252,0.2);color:#c084fc;border:1px solid rgba(192,132,252,0.4);}
+.mb-badge-w2{background:rgba(96,165,250,0.2);color:#60a5fa;border:1px solid rgba(96,165,250,0.4);}
+.prize-row{display:flex;align-items:center;gap:0.5rem;padding:0.4rem 0.5rem;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,0.02);margin-bottom:0.3rem;font-size:0.82rem;}
+.prize-name{flex:1;color:var(--cream);font-weight:600;}
+.prize-cost{color:var(--gold);font-weight:800;min-width:3.5rem;text-align:center;}
+.mb-section-title{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--dim);margin-bottom:0.5rem;}
+.award-btn{font-size:0.65rem;padding:0.18rem 0.4rem;border-radius:6px;border:1px solid rgba(192,132,252,0.5);background:rgba(192,132,252,0.12);color:#c084fc;cursor:pointer;white-space:nowrap;font-weight:700;}
+.award-btn:hover{background:rgba(192,132,252,0.25);}
+.cycle-week{display:flex;align-items:center;gap:0.5rem;padding:0.35rem 0.7rem;border-radius:8px;border:1px solid var(--border);font-size:0.78rem;margin-bottom:0.3rem;}
+.cycle-week-label{font-weight:700;min-width:3.5rem;color:var(--gold);}
+.cycle-week-names{flex:1;color:var(--cream);}
+
+/* FORMS */
+input[type=text],textarea,select{width:100%;background:rgba(0,0,0,0.3);
+border:1px solid var(--bf);border-radius:8px;padding:0.52rem 0.72rem;
+color:var(--cream);font-size:0.86rem;font-family:'Inter',sans-serif;outline:none;transition:border-color 0.15s;}
+input[type=text]:focus,textarea:focus,select:focus{border-color:var(--gold);}
+select option{background:#2A1550;color:var(--cream);}
+textarea{resize:vertical;min-height:70px;}
+.form-label{font-size:0.68rem;font-weight:700;text-transform:uppercase;
+letter-spacing:0.09em;color:var(--dim);display:block;margin-bottom:0.28rem;}
+
+/* MY Q PAGE */
+.mq-layout{display:grid;grid-template-columns:1fr 400px;gap:0;width:100%;overflow:hidden;}
+@media(max-width:760px){.mq-layout{grid-template-columns:1fr;overflow:auto;}}
+.mq-editor{border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.mq-editor-head{padding:0.9rem 1.2rem;border-bottom:1px solid var(--border);flex-shrink:0;background:rgba(0,0,0,0.15);}
+.mq-editor-head h2{font-family:'Playfair Display',serif;font-size:1.15rem;font-weight:700;color:var(--gold);margin-bottom:0.15rem;}
+.mq-editor-head p{font-size:0.76rem;color:var(--dim);}
+.mq-editor-body{padding:1.1rem;overflow-y:auto;flex:1;}
+.mq-form-card{background:rgba(0,0,0,0.2);border:1px solid var(--border);
+border-radius:14px;padding:1.1rem;margin-bottom:0.85rem;}
+.mq-form-card.editing{border-color:var(--gold);background:rgba(245,200,66,0.05);}
+.mq-form-title{font-size:0.7rem;font-weight:700;text-transform:uppercase;
+letter-spacing:0.1em;color:var(--gold);margin-bottom:0.85rem;}
+.form-row{margin-bottom:0.7rem;}
+.mq-actions{display:flex;gap:0.55rem;margin-top:0.1rem;}
+
+/* LIBRARY PANEL */
+.lib-panel{display:flex;flex-direction:column;overflow:hidden;background:rgba(0,0,0,0.12);}
+.lib-head{padding:0.75rem 1rem;border-bottom:1px solid var(--border);flex-shrink:0;}
+.lib-head h3{font-size:0.76rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--gold);}
+.lib-tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0;overflow-x:auto;}
+.lib-tab{flex-shrink:0;padding:0.5rem 0.65rem;font-size:0.72rem;font-weight:700;text-align:center;
+cursor:pointer;border:none;background:transparent;color:var(--dim);transition:all 0.15s;
+border-bottom:2px solid transparent;white-space:nowrap;}
+.lib-tab:hover{color:var(--cream);}
+.lib-tab.active{color:var(--gold);border-bottom-color:var(--gold);}
+.lib-body{padding:0.75rem;overflow-y:auto;flex:1;}
+.lib-cat-header{font-size:0.65rem;font-weight:800;text-transform:uppercase;letter-spacing:0.12em;
+color:var(--dim);padding:0.4rem 0 0.3rem;border-bottom:1px solid var(--bf);margin-bottom:0.4rem;}
+.lib-q-row{padding:0.55rem 0.5rem;border-radius:8px;cursor:pointer;transition:background 0.12s;
+display:flex;align-items:flex-start;gap:0.5rem;}
+.lib-q-row:hover{background:rgba(245,200,66,0.08);}
+.lib-q-row.added{opacity:0.45;cursor:default;}
+.lib-q-num{font-size:0.62rem;font-weight:700;color:var(--dim);min-width:22px;padding-top:0.12rem;}
+.lib-q-content{flex:1;}
+.lib-q-text{font-size:0.82rem;color:var(--cream);font-weight:500;line-height:1.35;}
+.lib-q-ans{font-size:0.73rem;color:#4ddd99;margin-top:0.18rem;}
+.lib-add-btn{background:rgba(30,138,90,0.8);color:#fff;border:none;border-radius:6px;
+padding:0.22rem 0.5rem;font-size:0.68rem;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;}
+.lib-add-btn:hover{filter:brightness(1.2);}
+.lib-add-btn.done{background:rgba(255,255,255,0.1);color:var(--dim);cursor:default;}
+
+/* MQ CARD */
+.mq-card{background:rgba(0,0,0,0.2);border:1px solid var(--bf);border-radius:11px;
+padding:0.8rem;margin-bottom:0.45rem;border-left:3px solid var(--gold);}
+.mq-card-num{font-size:0.63rem;font-weight:700;color:var(--dim);text-transform:uppercase;margin-bottom:0.3rem;}
+.mq-card-q{font-size:0.85rem;font-weight:600;color:var(--cream);line-height:1.35;margin-bottom:0.45rem;}
+.mq-card-a{font-size:0.78rem;color:#4ddd99;font-weight:500;
+background:var(--green-l);border-radius:6px;padding:0.28rem 0.55rem;display:inline-block;margin-bottom:0.55rem;}
+.mq-card-btns{display:flex;gap:0.38rem;}
+
+/* LIVE FETCH PAGE */
+.fetch-layout{width:100%;display:flex;flex-direction:column;overflow:hidden;}
+.fetch-head{padding:1rem 1.5rem;border-bottom:1px solid var(--border);background:rgba(0,0,0,0.2);flex-shrink:0;}
+.fetch-head h2{font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:700;color:var(--gold);}
+.fetch-head p{font-size:0.78rem;color:var(--dim);margin-top:0.2rem;}
+.fetch-body{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;padding:1rem;overflow:hidden;flex:1;}
+@media(max-width:900px){.fetch-body{grid-template-columns:1fr;overflow:auto;}}
+
+/* SOURCE CARD */
+.src-card{background:var(--card);border:1px solid var(--border);border-radius:16px;
+display:flex;flex-direction:column;overflow:hidden;}
+.src-card-head{padding:0.85rem 1rem;border-bottom:1px solid var(--border);flex-shrink:0;}
+.src-icon{font-size:1.6rem;margin-bottom:0.3rem;display:block;}
+.src-name{font-family:'Playfair Display',serif;font-size:1rem;font-weight:700;color:var(--gold);}
+.src-desc{font-size:0.72rem;color:var(--dim);margin-top:0.12rem;}
+.src-controls{padding:0.85rem 1rem;border-bottom:1px solid var(--border);
+display:flex;flex-direction:column;gap:0.55rem;flex-shrink:0;}
+.src-row{display:flex;gap:0.5rem;align-items:center;}
+.src-row label{font-size:0.68rem;font-weight:700;color:var(--dim);white-space:nowrap;min-width:60px;}
+.src-row select{flex:1;}
+.src-fetch-btn{width:100%;padding:0.55rem;border-radius:8px;font-size:0.85rem;font-weight:700;
+border:none;cursor:pointer;background:linear-gradient(135deg,var(--gold-d),var(--gold));
+color:#1A0F2E;font-family:'Inter',sans-serif;transition:filter 0.15s;margin-top:0.2rem;}
+.src-fetch-btn:hover{filter:brightness(1.1);}
+.src-fetch-btn:disabled{opacity:0.45;cursor:wait;}
+.src-results{flex:1;overflow-y:auto;padding:0.7rem;}
+.src-status{font-size:0.75rem;color:var(--dim);text-align:center;padding:1rem 0.5rem;}
+.src-status.loading{color:var(--gold);}
+.src-status.error{color:#FF8888;}
+
+/* FETCH Q ROW */
+.fq-row{background:rgba(0,0,0,0.2);border:1px solid var(--bf);border-radius:9px;
+padding:0.6rem 0.75rem;margin-bottom:0.4rem;display:flex;align-items:flex-start;gap:0.5rem;}
+.fq-content{flex:1;}
+.fq-q{font-size:0.81rem;font-weight:600;color:var(--cream);line-height:1.35;margin-bottom:0.22rem;}
+.fq-a{font-size:0.72rem;color:#4ddd99;}
+.fq-cat{font-size:0.63rem;color:var(--dim);margin-top:0.18rem;}
+.fq-add{background:rgba(30,138,90,0.85);color:#fff;border:none;border-radius:6px;
+padding:0.28rem 0.55rem;font-size:0.72rem;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;}
+.fq-add:hover{filter:brightness(1.2);}
+.fq-add.done{background:rgba(255,255,255,0.1);color:var(--dim);cursor:default;}
+.fetch-add-all{width:100%;margin-top:0.5rem;padding:0.45rem;border-radius:8px;font-size:0.8rem;
+font-weight:700;border:1px solid var(--gold);background:rgba(245,200,66,0.1);
+color:var(--gold);cursor:pointer;font-family:'Inter',sans-serif;}
+.fetch-add-all:hover{background:rgba(245,200,66,0.2);}
+
+/* EMPTY */
+.empty{text-align:center;padding:1.5rem 1rem;color:var(--dim);font-size:0.83rem;}
+.empty-icon{font-size:1.8rem;margin-bottom:0.4rem;display:block;}
+.nav-badge{font-size:0.67rem;font-weight:700;background:var(--green);color:#fff;
+padding:0.18rem 0.45rem;border-radius:50px;margin-left:0.35rem;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);
+display:none;align-items:center;justify-content:center;z-index:100;padding:1rem;}
+.modal-overlay.open{display:flex;}
+.modal{background:linear-gradient(145deg,#2A1550,#1A0F2E);border:1px solid var(--gold);
+border-radius:20px;padding:1.8rem;max-width:400px;width:100%;text-align:center;}
+.modal h2{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:700;color:var(--gold);margin-bottom:0.45rem;}
+.modal p{color:var(--dim);margin-bottom:1.1rem;font-size:0.86rem;}
+.modal-icon{font-size:2.8rem;margin-bottom:0.65rem;display:block;}
+.modal-btns{display:flex;gap:0.7rem;justify-content:center;flex-wrap:wrap;}
+
+/* TIE-BREAKER OVERLAY */
+.tb-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);
+display:none;align-items:center;justify-content:center;z-index:200;padding:1rem;}
+.tb-overlay.open{display:flex;}
+.tb-box{background:linear-gradient(145deg,#1E0840,#2A1550);
+border:2px solid #C084FC;border-radius:20px;padding:1.5rem;max-width:420px;width:100%;}
+.tb-header{text-align:center;margin-bottom:1rem;}
+.tb-header h2{font-family:'Playfair Display',serif;font-size:1.35rem;font-weight:700;
+background:linear-gradient(135deg,#C084FC,#E879F9);
+-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.tb-header p{font-size:0.78rem;color:var(--dim);margin-top:0.3rem;}
+.tb-players{display:flex;flex-direction:column;gap:0.45rem;margin-bottom:1rem;}
+.tb-player-btn{display:flex;align-items:center;justify-content:space-between;
+width:100%;padding:0.7rem 1rem;border-radius:10px;border:1px solid rgba(192,132,252,0.35);
+background:rgba(120,50,200,0.12);cursor:pointer;font-family:'Inter',sans-serif;
+color:var(--cream);font-size:0.88rem;font-weight:600;transition:all 0.15s;}
+.tb-player-btn:hover{background:rgba(120,50,200,0.3);border-color:#C084FC;}
+.tb-player-btn .tb-win{background:linear-gradient(135deg,#7C3AED,#C084FC);color:#fff;
+border:none;border-radius:6px;padding:0.22rem 0.6rem;font-size:0.73rem;font-weight:700;cursor:pointer;}
+.tb-step-label{font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;
+color:#C084FC;margin-bottom:0.55rem;}
+.tb-check-list{display:flex;flex-direction:column;gap:0.35rem;margin-bottom:1rem;}
+.tb-check-row{display:flex;align-items:center;gap:0.6rem;padding:0.5rem 0.75rem;
+border-radius:8px;background:rgba(0,0,0,0.2);cursor:pointer;}
+.tb-check-row input[type=checkbox]{width:16px;height:16px;cursor:pointer;accent-color:#C084FC;}
+.tb-check-row label{font-size:0.86rem;font-weight:600;cursor:pointer;flex:1;}
+.tb-check-row .tb-score{font-size:0.78rem;color:#C084FC;font-weight:700;}
+
+/* COPY Q BUTTON */
+.copy-q-btn{background:rgba(255,255,255,0.08);border:1px solid var(--bf);border-radius:6px;
+padding:0.18rem 0.38rem;font-size:0.72rem;cursor:pointer;transition:background 0.15s;
+color:var(--cream);flex-shrink:0;}
+.copy-q-btn:hover{background:rgba(245,200,66,0.2);}
+.copy-q-btn.copied{background:rgba(30,138,90,0.4);border-color:rgba(77,221,153,0.4);}
+
+/* MOBILE IMPROVEMENTS */
+@media(max-width:600px){
+  .game-layout{grid-template-columns:1fr!important;gap:0;padding:0;}
+  .nav{padding:0.5rem 0.75rem;}
+  .nav-title{font-size:0.82rem;}
+  #fbStatus{display:none;}
+  .tabs{padding:0.3rem 0.4rem 0;gap:0.1rem;}
+  .tab{padding:0.35rem 0.5rem;font-size:0.68rem;}
+  .timer-display{font-size:1.5rem;}
+  .panel-body{padding:0.55rem;}
+  .score-btn{width:30px;height:30px;font-size:1rem;}
+  .score-val{font-size:1rem;min-width:30px;}
+  .player-name{font-size:0.82rem;}
+  .fetch-body{grid-template-columns:1fr!important;padding:0.6rem;}
+  .mq-layout{grid-template-columns:1fr!important;}
+  /* Mobile game panel switcher */
+  .mobile-panel-tabs{display:flex!important;}
+  .game-panel{display:none;}
+  .game-panel.mobile-active{display:flex!important;flex-direction:column;}
+  .round-banner{border-radius:0;margin:0;border-left:none;border-right:none;}
+}
+@media(min-width:601px){
+  .mobile-panel-tabs{display:none!important;}
+  .game-panel{display:flex!important;flex-direction:column;}
+}
+.mobile-panel-tabs{display:none;background:rgba(0,0,0,0.3);border-bottom:1px solid var(--border);}
+.mobile-ptab{flex:1;padding:0.5rem;text-align:center;font-size:0.78rem;font-weight:700;
+border:none;background:transparent;color:var(--dim);cursor:pointer;}
+.mobile-ptab.active{color:var(--gold);border-bottom:2px solid var(--gold);}
+
+/* CATEGORY TRACKER */
+.script-block{background:rgba(0,0,0,0.2);border:1px solid var(--border);border-radius:10px;padding:0.8rem;display:flex;flex-direction:column;gap:0.5rem;}
+.script-label{font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--gold);}
+.script-text{font-size:0.82rem;color:var(--text);white-space:pre-wrap;line-height:1.55;background:rgba(0,0,0,0.25);padding:0.6rem 0.8rem;border-radius:7px;border:1px solid var(--border);}
+.script-copy-btn{align-self:flex-end;}
+.cat-tracker{margin-top:0.6rem;padding-top:0.6rem;border-top:1px solid var(--border);}
+.cat-tracker-title{font-size:0.63rem;font-weight:700;text-transform:uppercase;
+letter-spacing:0.1em;color:var(--dim);margin-bottom:0.4rem;}
+.cat-tags{display:flex;flex-wrap:wrap;gap:0.3rem;}
+.cat-tag{font-size:0.65rem;font-weight:700;padding:0.15rem 0.5rem;border-radius:50px;
+background:rgba(245,200,66,0.12);border:1px solid rgba(245,200,66,0.3);color:var(--gold);}
+.cat-tag.used{background:rgba(77,221,153,0.1);border-color:rgba(77,221,153,0.3);color:#4ddd99;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(245,200,66,0.22);border-radius:3px;}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<div class="nav">
+  <div class="nav-title">🧠 Theresa's Trivia Thursday</div>
+  <div style="display:flex;align-items:center;gap:0.5rem;">
+    <span id="syncDot" title="Sync status" style="font-size:0.68rem;font-weight:600;color:#6b7280;background:rgba(0,0,0,0.3);border:1px solid var(--border);padding:0.2rem 0.6rem;border-radius:50px;">⚫ Local</span>
+<span id="navRoundLabel" style="font-size:0.72rem;font-weight:700;letter-spacing:0.08em;
+    color:var(--gold);background:rgba(245,200,66,0.1);border:1px solid var(--border);
+    padding:0.22rem 0.7rem;border-radius:50px;">Round 1</span>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('game')">🎮 Game</button>
+  <button class="tab" onclick="switchTab('myq')">✏️ My Questions <span class="nav-badge" id="myQCount">0</span></button>
+  <button class="tab" onclick="switchTab('fetch')">🌐 Live Questions</button>
+  <button class="tab" onclick="switchTab('scripts')">📢 Chat Scripts</button>
+  <button class="tab" onclick="switchTab('members')">🏅 Members</button>
+  <button class="tab" onclick="switchTab('used')" id="usedTab" style="display:none;">🗂️ Used <span class="nav-badge" id="usedTabCount">0</span></button>
+  <button class="tab" onclick="switchTab('cal')">📅 Calendar</button>
+</div>
+
+<!-- ═══ GAME PAGE ═══ -->
+<div class="page active" id="page-game">
+<!-- Mobile panel switcher (hidden on desktop) -->
+<div class="mobile-panel-tabs">
+  <button class="mobile-ptab active" onclick="switchMobilePanel('questions')">📝 Questions</button>
+  <button class="mobile-ptab" onclick="switchMobilePanel('scores')">🏆 Scores</button>
+</div>
+<div class="game-layout">
+  <div class="game-panel mobile-active" id="gp-questions" style="flex-direction:column;gap:0.8rem;overflow-y:auto;padding:0.6rem;">
+
+    <!-- Round Banner -->
+    <div class="round-banner">
+      <div class="round-info">
+        <h3 id="roundTitle">Thursday #1 — First Round</h3>
+        <p id="roundDesc">Everyone plays · Top 3 advance to the Money Round</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.45rem;flex-shrink:0;">
+        <span class="q-progress" id="qProgress">Q 0 / 0</span>
+        <span id="roundQCount" title="Tap to change round size" onclick="changeRoundTarget()" style="font-size:0.68rem;font-weight:700;padding:0.2rem 0.5rem;border-radius:50px;background:rgba(0,0,0,0.3);border:1px solid var(--border);color:var(--dim);cursor:pointer;">0/10</span>
+        <button id="roundDoneBtn" class="btn btn-green btn-sm" style="display:none;" onclick="_roundEndPopupShown=false;showRoundEndPopup();">📊 Scores</button>
+        <button class="btn btn-gold btn-sm" id="nextRoundBtn" onclick="promptNextRound()">Next Round →</button>
+      </div>
+    </div>
+
+    <!-- Timer -->
+    <div class="timer-bar">
+      <div class="timer-display" id="timerDisplay">45</div>
+      <div class="timer-track"><div class="timer-fill" id="timerFill" style="width:100%"></div></div>
+      <div class="timer-controls">
+        <div class="timer-set">
+          <button onclick="adjustTimer(-10)">−10</button>
+          <button onclick="adjustTimer(10)">+10</button>
+        </div>
+        <button class="btn btn-gold btn-sm" id="timerStartBtn" onclick="toggleTimer()">▶ Start</button>
+        <button class="btn btn-outline btn-sm" onclick="resetTimer()">↺</button>
+      </div>
+    </div>
+
+    <!-- Active Question -->
+    <div class="panel" style="flex-shrink:0;">
+      <div class="panel-head">
+        <h2>📋 Current Question</h2>
+        <div style="display:flex;gap:0.35rem;">
+          <button class="btn btn-outline btn-sm" id="copyQBtn" onclick="copyCurrentQ()" title="Copy question to clipboard">📋 Copy</button>
+          <button class="btn btn-outline btn-sm" id="revealBtn" onclick="toggleAnswer()" disabled>Show Answer</button>
+        </div>
+      </div>
+      <div class="panel-body" style="overflow:visible;">
+        <div class="question-display">
+          <div class="q-number" id="activeQNum">—</div>
+          <div class="q-text placeholder" id="activeQText">Select a question from the list below.</div>
+          <div class="answer-box" id="answerBox">
+            <div class="a-label">Answer</div>
+            <div class="a-text" id="activeAText"></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+          <button class="btn btn-green" onclick="markCorrect()" id="markCorrectBtn" disabled>+ Mark Correct</button>
+          <button class="btn btn-outline btn-sm" onclick="prevQuestion()">← Prev</button>
+          <button class="btn btn-outline btn-sm" onclick="nextQuestion()" title="Skips already-used questions automatically">Next unused →</button>
+        </div>
+        <!-- Category Tracker -->
+        <div id="catTracker" class="cat-tracker" style="display:none;"></div>
+      </div>
+    </div>
+
+    <!-- Question list -->
+    <div class="panel" style="flex:1;min-height:0;">
+      <div class="panel-head">
+        <h2>📝 Questions</h2>
+        <div style="display:flex;align-items:center;gap:0.5rem;">
+          <span style="font-size:0.7rem;color:#4ddd99;font-weight:700;" id="usedQLabel"></span>
+          <button class="btn btn-outline btn-sm" id="clearUsedBtn" onclick="switchTab('used')" style="display:none;font-size:0.68rem;padding:0.2rem 0.5rem;">🗂️ Used</button>
+          <span style="font-size:0.7rem;color:var(--dim);" id="qListCount"></span>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="cat-row" id="catFilter"></div>
+        <div class="q-list" id="qList">
+          <div class="empty"><span class="empty-icon">📝</span>Add questions in <strong>My Questions</strong> or fetch from <strong>Live Questions</strong>.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Scoreboard -->
+  <div class="game-panel" id="gp-scores" style="padding:0.6rem;">
+    <div class="panel-head">
+      <h2>🏆 Scoreboard</h2>
+      <div style="display:flex;gap:0.35rem;">
+        <button class="btn-purple" onclick="openTiebreaker()">⚡ Tie</button>
+        <button class="btn btn-gold btn-sm" onclick="copyScores()" id="copyScoreBtn">📋 Share</button>
+        <button class="btn btn-outline btn-sm" onclick="resetScores()">Reset</button>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="player-list" id="playerList">
+        <div class="empty"><span class="empty-icon">👥</span>No players yet.</div>
+      </div>
+      <div class="add-player-row">
+        <input type="text" id="newPlayerName" placeholder="Player name…" onkeydown="if(event.key==='Enter')addPlayer()">
+        <button class="btn btn-gold btn-sm" onclick="addPlayer()">Add</button>
+      </div>
+
+      <!-- Hall of Fame -->
+      <div class="hof-section" id="hofSection" style="display:none;">
+        <div class="hof-header" onclick="toggleHOF()">
+          <span class="hof-title">🏅 Past Winners</span>
+          <span class="hof-toggle" id="hofToggle">▼</span>
+        </div>
+        <div class="hof-list" id="hofList" style="display:none;"></div>
+      </div>
+    </div>
+  </div><!-- end gp-scores -->
+</div>
+</div>
+
+<!-- ═══ MY QUESTIONS PAGE ═══ -->
+<div class="page" id="page-myq">
+<div class="mq-layout">
+  <!-- Editor -->
+  <div class="mq-editor">
+    <div class="mq-editor-head">
+      <h2>✏️ My Questions</h2>
+      <p>Write your own questions and answers here.</p>
+    </div>
+    <div class="mq-editor-body">
+      <div class="mq-form-card" id="mqFormCard">
+        <div class="mq-form-title" id="mqFormTitle">➕ Add a New Question</div>
+        <div class="form-row">
+          <label class="form-label">Question</label>
+          <textarea id="mqQ" placeholder="Type your trivia question here…" rows="3"></textarea>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Answer</label>
+          <input type="text" id="mqA" placeholder="Correct answer…">
+        </div>
+        <div class="mq-actions">
+          <button class="btn btn-gold" id="mqSaveBtn" onclick="saveMqQuestion()">Save Question</button>
+          <button class="btn btn-outline btn-sm" id="mqCancelBtn" onclick="cancelMqEdit()" style="display:none;">Cancel</button>
+        </div>
+      </div>
+      <div style="font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;
+      color:var(--dim);margin-bottom:0.55rem;">Your Saved Questions</div>
+      <div id="myQList">
+        <div class="empty"><span class="empty-icon">📋</span>Nothing saved yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Library -->
+  <div class="lib-panel">
+    <div class="lib-head">
+      <h3>📚 Question Library — click any to add to your game</h3>
+    </div>
+    <div class="lib-tabs" id="libTabs"></div>
+    <div class="lib-body" id="libBody"></div>
+  </div>
+</div>
+</div>
+
+<!-- ═══ LIVE QUESTIONS PAGE ═══ -->
+<div class="page" id="page-fetch">
+<div class="fetch-layout">
+  <div class="fetch-head">
+    <h2>🌐 Live Questions</h2>
+    <p>Pull fresh questions from 3 free sources — pick a category and hit Fetch. Add any to your game instantly.</p>
+  </div>
+  <div class="fetch-body">
+
+    <!-- Open Trivia DB -->
+    <div class="src-card">
+      <div class="src-card-head">
+        <span class="src-icon">🎓</span>
+        <div class="src-name">Open Trivia DB</div>
+        <div class="src-desc">Thousands of community-verified questions</div>
+      </div>
+      <div class="src-controls">
+        <div class="src-row">
+          <label>Category</label>
+          <select id="otdb-cat">
+            <option value="0">🎲 Any Category</option>
+            <optgroup label="── General ──">
+            <option value="9">🧠 General Knowledge</option>
+            <option value="26">⭐ Celebrities</option>
+            </optgroup>
+            <optgroup label="── Entertainment ──">
+            <option value="11">🎬 Movies</option>
+            <option value="12">🎵 Music</option>
+            <option value="13">🎭 Musicals & Theatre</option>
+            <option value="14">📺 Television</option>
+            <option value="15">🎮 Video Games</option>
+            <option value="16">🎲 Board Games</option>
+            <option value="29">🎤 Comics</option>
+            <option value="32">🖥️ Cartoon & Animations</option>
+            </optgroup>
+            <optgroup label="── Science ──">
+            <option value="17">🔬 Science & Nature</option>
+            <option value="18">💻 Computers</option>
+            <option value="19">➗ Mathematics</option>
+            <option value="30">⚗️ Gadgets</option>
+            </optgroup>
+            <optgroup label="── World ──">
+            <option value="22">🌍 Geography</option>
+            <option value="23">📜 History</option>
+            <option value="24">🏛️ Politics</option>
+            <option value="20">🏺 Mythology</option>
+            <option value="28">🚗 Vehicles</option>
+            </optgroup>
+            <optgroup label="── Arts & Culture ──">
+            <option value="25">🎨 Art</option>
+            <option value="10">📚 Books & Literature</option>
+            <option value="31">🗾 Anime & Manga</option>
+            </optgroup>
+            <optgroup label="── Sports & Nature ──">
+            <option value="21">🏅 Sports</option>
+            <option value="27">🐾 Animals</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="src-row">
+          <label>Difficulty</label>
+          <select id="otdb-diff">
+            <option value="">Any</option>
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard" selected>Hard ⭐</option>
+          </select>
+        </div>
+        <div class="src-row">
+          <label>Amount</label>
+          <select id="otdb-amt">
+            <option value="10">10</option>
+            <option value="20">20</option>
+            <option value="30">30</option>
+          </select>
+        </div>
+        <button class="src-fetch-btn" onclick="fetchOTDB()">🔄 Fetch Questions</button>
+      </div>
+      <div class="src-results" id="otdb-results">
+        <div class="src-status">Choose a category and hit Fetch.</div>
+      </div>
+    </div>
+
+    <!-- The Trivia API -->
+    <div class="src-card">
+      <div class="src-card-head">
+        <span class="src-icon">🌍</span>
+        <div class="src-name">The Trivia API</div>
+        <div class="src-desc">Modern question bank, great categories</div>
+      </div>
+      <div class="src-controls">
+        <div class="src-row">
+          <label>Category</label>
+          <select id="tta-cat">
+            <option value="">Any</option>
+            <option value="music">Music</option>
+            <option value="sport_and_leisure">Sports & Leisure</option>
+            <option value="film_and_tv">Film & TV</option>
+            <option value="arts_and_literature">Arts & Literature</option>
+            <option value="history">History</option>
+            <option value="society_and_culture">Society & Culture</option>
+            <option value="science">Science</option>
+            <option value="geography">Geography</option>
+            <option value="food_and_drink">Food & Drink</option>
+            <option value="general_knowledge">General Knowledge</option>
+          </select>
+        </div>
+        <div class="src-row">
+          <label>Difficulty</label>
+          <select id="tta-diff">
+            <option value="">Any</option>
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard" selected>Hard ⭐</option>
+          </select>
+        </div>
+        <div class="src-row">
+          <label>Amount</label>
+          <select id="tta-amt">
+            <option value="10">10</option>
+            <option value="20">20</option>
+            <option value="30">30</option>
+          </select>
+        </div>
+        <button class="src-fetch-btn" onclick="fetchTTA()">🔄 Fetch Questions</button>
+      </div>
+      <div class="src-results" id="tta-results">
+        <div class="src-status">Choose a category and hit Fetch.</div>
+      </div>
+    </div>
+
+    <!-- Jeopardy Archive -->
+    <div class="src-card">
+      <div class="src-card-head">
+        <span class="src-icon">📺</span>
+        <div class="src-name">Jeopardy! Archive</div>
+        <div class="src-desc">Real questions from past Jeopardy episodes</div>
+      </div>
+      <div class="src-controls">
+        <div class="src-row">
+          <label>Category</label>
+          <select id="jeo-cat">
+            <option value="">Random Mix</option>
+          </select>
+        </div>
+        <div class="src-row">
+          <label>Difficulty</label>
+          <select id="jeo-val">
+            <option value="">Any Value</option>
+            <option value="200">$200 (Easy)</option>
+            <option value="400">$400</option>
+            <option value="600">$600</option>
+            <option value="800">$800</option>
+            <option value="1000">$1000 (Hard)</option>
+          </select>
+        </div>
+        <div class="src-row">
+          <label>Amount</label>
+          <select id="jeo-amt">
+            <option value="10">10</option>
+            <option value="20">20</option>
+            <option value="30">30</option>
+          </select>
+        </div>
+        <button class="src-fetch-btn" onclick="fetchJeopardy()">🔄 Fetch Questions</button>
+      </div>
+      <div class="src-results" id="jeo-results">
+        <div class="src-status">Hit Fetch for random Jeopardy questions.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RANDOM ROUND GENERATOR -->
+  <div style="padding:0 1rem 1rem;flex-shrink:0;">
+    <div style="background:linear-gradient(135deg,rgba(245,200,66,0.1),rgba(90,50,146,0.2));
+    border:1px solid var(--gold);border-radius:16px;padding:1rem 1.2rem;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;">
+        <div>
+          <div style="font-family:'Playfair Display',serif;font-size:1rem;font-weight:700;color:var(--gold);">🎲 Random Round Generator</div>
+          <div style="font-size:0.73rem;color:var(--dim);margin-top:0.12rem;">Always works — picks from 1,400+ built-in questions across 50 categories. No internet needed.</div>
+        </div>
+        <div style="display:flex;gap:0.6rem;align-items:center;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:0.4rem;">
+            <label style="font-size:0.68rem;font-weight:700;color:var(--dim);white-space:nowrap;">Category</label>
+            <select id="gen-cat" style="width:180px;" size="1">
+              <option value="all" selected>🎲 All Categories</option>
+              <optgroup label="── Classic ──">
+              <option value="🎬 90s Movies">🎬 90s Movies</option>
+              <option value="📺 Sitcoms">📺 Sitcoms</option>
+              <option value="🕰️ 90s History">🕰️ 90s History</option>
+              <option value="🎵 Music">🎵 Music</option>
+              <option value="🎶 2000s Music">🎶 2000s Music</option>
+              </optgroup>
+              <optgroup label="── Knowledge ──">
+              <option value="🧠 General Knowledge">🧠 General Knowledge</option>
+              <option value="📖 Poetry & Literature">📖 Poetry & Literature</option>
+              <option value="🌍 World History">🌍 World History</option>
+              <option value="🏛️ American History">🏛️ American History</option>
+              <option value="🔬 Science & Nature">🔬 Science & Nature</option>
+              <option value="💡 Fun & Weird Facts">💡 Fun & Weird Facts</option>
+              </optgroup>
+              <optgroup label="── Entertainment ──">
+              <option value="🍿 Movies (All Time)">🍿 Movies (All Time)</option>
+              <option value="🎭 Pop Culture">🎭 Pop Culture</option>
+              <option value="📺 90s Cartoons">📺 90s Cartoons</option>
+              <option value="📺 2000s TV">📺 2000s TV</option>
+              <option value="🎃 Horror & Thriller">🎃 Horror & Thriller</option>
+              <option value="🎸 Classic Rock">🎸 Classic Rock</option>
+              <option value="📱 Technology">📱 Technology</option>
+              <option value="🎲 Games & Toys">🎲 Games & Toys</option>
+              </optgroup>
+              <optgroup label="── World ──">
+              <option value="🌎 Geography">🌎 Geography</option>
+              <option value="🗺️ US States">🗺️ US States</option>
+              <option value="🌍 World Culture">🌍 World Culture</option>
+              <option value="🏅 Sports">🏅 Sports</option>
+              <option value="🏀 Sports Stars">🏀 Sports Stars</option>
+              <option value="🍕 Food & Drink">🍕 Food & Drink</option>
+              <option value="🍔 Brands & Logos">🍔 Brands & Logos</option>
+              <option value="🐾 Animals">🐾 Animals</option>
+              <option value="🌊 Ocean & Sea Life">🌊 Ocean & Sea Life</option>
+              <option value="🚀 Space & Astronomy">🚀 Space & Astronomy</option>
+              <option value="💰 Money & Business">💰 Money & Business</option>
+              <option value="🎄 Holidays & Traditions">🎄 Holidays & Traditions</option>
+              <option value="🧪 Science Facts">🧪 Science Facts</option>
+              <option value="🎤 R&B & Hip Hop">🎤 R&B & Hip Hop</option>
+              <option value="🏰 Mythology & Legends">🏰 Mythology & Legends</option>
+              <option value="🎬 Disney & Pixar">🎬 Disney & Pixar</option>
+              <option value="📚 Books & Authors">📚 Books & Authors</option>
+              <option value="🍽️ Food Around the World">🍽️ Food Around the World</option>
+              <option value="🎪 Random Fun">🎪 Random Fun</option>
+              <option value="🏠 Home & Everyday Life">🏠 Home & Everyday Life</option>
+              <option value="🌟 Famous People">🌟 Famous People</option>
+              <option value="⚽ Soccer / Football">⚽ Soccer / Football</option>
+              <option value="🎭 Broadway & Theater">🎭 Broadway & Theater</option>
+              <option value="🚗 Cars & Vehicles">🚗 Cars & Vehicles</option>
+              <option value="🌿 Health & Body">🌿 Health & Body</option>
+              <option value="🌐 Internet & Social Media">🌐 Internet & Social Media</option>
+              <option value="🎯 Odds & Ends">🎯 Odds & Ends</option>
+              <option value="🏡 TV Game Shows">🏡 TV Game Shows</option>
+              <option value="🌙 90s & 2000s Nostalgia">🌙 90s & 2000s Nostalgia</option>
+              <option value="🎙️ Country Music">🎙️ Country Music</option>
+              </optgroup>
+            </select>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.4rem;">
+            <label style="font-size:0.68rem;font-weight:700;color:var(--dim);">Amount</label>
+            <select id="gen-amt" style="width:70px;">
+              <option value="5">5</option>
+              <option value="10" selected>10</option>
+              <option value="15">15</option>
+              <option value="20">20</option>
+            </select>
+          </div>
+          <button class="src-fetch-btn" style="width:auto;padding:0.45rem 1.1rem;margin:0;" onclick="generateRound()">🎲 Generate</button>
+        </div>
+      </div>
+      <div id="gen-results" style="margin-top:0.75rem;"></div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ═══ CHAT SCRIPTS PAGE ═══ -->
+<div class="page" id="page-scripts">
+<div style="max-width:720px;margin:0 auto;padding:1.2rem;display:flex;flex-direction:column;gap:1rem;">
+
+  <div class="panel">
+    <div class="panel-head">
+        <h2>📢 Chat Scripts</h2>
+        <span id="prizeNightBadge" style="font-size:0.72rem;font-weight:700;padding:0.2rem 0.6rem;border-radius:20px;border:1px solid currentColor;"></span>
+      </div>
+      <div style="font-size:0.68rem;color:var(--dim);margin-bottom:0.3rem;padding:0 0.1rem;">Scripts auto-fill tonight's prize. Click Copy → paste into Neopoet chat.</div>
+    <div class="panel-body" style="display:flex;flex-direction:column;gap:0.8rem;">
+
+      <div class="script-block">
+        <div class="script-label">🎉 Welcome Message</div>
+        <div class="script-text" id="script-welcome">🧠 Welcome to Theresa's Trivia Thursday! 🧠
+
+Get ready for a fun night of trivia! We'll be playing multiple rounds of questions.
+
+🏅 WIN A ROUND → Earn a spot in tonight's Finals!
+🏆 WIN THE FINALS → Take home [FINALS_PRIZE]!
+
+Type your answers in the chat — first correct answer wins the point. Let's have fun and good luck to everyone! 🍀</div>
+        <button class="btn btn-outline btn-sm script-copy-btn" onclick="copyScript('script-welcome',this)">📋 Copy</button>
+      </div>
+
+      <div class="script-block">
+        <div class="script-label">⏱️ Timer Warning</div>
+        <div class="script-text" id="script-timer">⏱️ You have 45 seconds to answer — type your answer in the chat NOW! ⏱️</div>
+        <button class="btn btn-outline btn-sm script-copy-btn" onclick="copyScript('script-timer',this)">📋 Copy</button>
+      </div>
+
+      <div class="script-block">
+        <div class="script-label">📋 Scoring Rules</div>
+        <div class="script-text" id="script-rules">📋 HOW IT WORKS 📋
+
+✅ First person to type the correct answer gets 1 point
+✅ Spelling doesn't have to be perfect — close counts!
+✅ Scores are tracked live
+🏅 WIN A ROUND → Earn a spot in tonight's Finals!
+🏆 WIN THE FINALS → Take home [FINALS_PRIZE]!
+
+Questions start NOW — good luck! 🎯</div>
+        <button class="btn btn-outline btn-sm script-copy-btn" onclick="copyScript('script-rules',this)">📋 Copy</button>
+      </div>
+
+      <div class="script-block">
+        <div class="script-label">👋 Mid-Round Join</div>
+        <div class="script-text" id="script-midjoin">👋 Welcome to anyone just joining us!
+
+We're in the middle of a round right now — feel free to jump in and answer questions, but points only count from the start of the next round. Stick around and you'll be fully in for Round 2! 🎮</div>
+        <button class="btn btn-outline btn-sm script-copy-btn" onclick="copyScript('script-midjoin',this)">📋 Copy</button>
+      </div>
+
+      <div class="script-block">
+        <div class="script-label">🏆 Score Update</div>
+        <div class="script-text" id="script-scoreupdate">📊 CURRENT SCORES 📊
+
+[Copy scores from the Scoreboard tab and paste here]
+
+Keep it up everyone — still plenty of questions to go! 🎯</div>
+        <button class="btn btn-outline btn-sm script-copy-btn" onclick="copyScript('script-scoreupdate',this)">📋 Copy</button>
+      </div>
+
+      <div class="script-block">
+        <div class="script-label">🎯 Round Wrap-Up</div>
+        <div class="script-text" id="script-roundend">🎯 That's the end of this round! Great job everyone!
+
+🏅 The round winner earns a spot in tonight's Finals — where they can win [FINALS_PRIZE]!
+
+I'll post the standings in just a moment — hang tight! 🏆</div>
+        <button class="btn btn-outline btn-sm script-copy-btn" onclick="copyScript('script-roundend',this)">📋 Copy</button>
+      </div>
+
+      <div class="script-block">
+        <div class="script-label">🥇 Finals Announcement</div>
+        <div class="script-text" id="script-finals">🥇 ROUND WINNER ANNOUNCEMENT 🥇
+
+Congratulations to tonight's round winner! 🎉
+
+🏆 You've earned a spot in the FINALS — right here tonight — where you'll compete against the other round winners for [FINALS_PRIZE]!
+
+Good luck in the Finals — it's coming up soon! 🎊</div>
+        <button class="btn btn-outline btn-sm script-copy-btn" onclick="copyScript('script-finals',this)">📋 Copy</button>
+      </div>
+
+      <div class="script-block">
+        <div class="script-label" style="display:flex;justify-content:space-between;align-items:center;">
+          <span>🏆 Tonight's Winners</span>
+          <button class="btn btn-outline btn-sm" onclick="refreshWinnersScript()" title="Update from current scores" style="font-size:0.65rem;padding:0.15rem 0.4rem;">🔄 Refresh</button>
+        </div>
+        <div class="script-text" id="script-winners">🏆 TONIGHT'S TRIVIA WINNERS 🏆
+
+What an amazing night — thank you all for playing Theresa's Trivia Thursday! 🎉
+
+🥇 1st Place: — pts
+🥈 2nd Place: — pts
+🥉 3rd Place: — pts
+
+🏅 Tonight's Finals winner takes home [FINALS_PRIZE]!
+
+See you next Thursday — same time, same place! 🎶</div>
+        <button class="btn btn-outline btn-sm script-copy-btn" onclick="copyScript('script-winners',this)">📋 Copy</button>
+      </div>
+
+      <div class="script-block" style="border-color:rgba(245,200,66,0.4);">
+        <div class="script-label" style="color:#f5c842;">📬 Reminder — DM the Winners</div>
+        <div class="script-text" id="script-dm-reminder" style="color:#f5c842;">⚠️ REMINDER — Send a private message to the Finals winner:
+
+"Hi [NAME]! Congrats on winning tonight's Trivia Thursday Finals! 🏆 You've won [FINALS_PRIZE] — I'll get that sorted for you right away! Great playing tonight! 🎉"
+
+✅ Message the Finals winner individually to arrange their prize!</div>
+        <button class="btn btn-outline btn-sm script-copy-btn" onclick="copyScript('script-dm-reminder',this)">📋 Copy</button>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ═══ MEMBERS PAGE ═══ -->
+<div class="page" id="page-members">
+<div style="max-width:720px;margin:0 auto;padding:1.2rem;display:flex;flex-direction:column;gap:1rem;">
+
+  <!-- CYCLE TRACKER -->
+  <div class="panel">
+    <div class="panel-head">
+      <h2>📅 Three-Week Cycle</h2>
+      <button class="btn btn-outline btn-sm" onclick="resetCycle()" title="Start a new 3-week cycle">🔄 New Cycle</button>
+    </div>
+    <div class="panel-body">
+      <div style="font-size:0.75rem;color:var(--dim);margin-bottom:0.7rem;">Track which week you're on and who has qualified for the Finals.</div>
+      <div style="display:flex;gap:0.5rem;margin-bottom:0.9rem;" id="cycleWeekBtns">
+        <button class="btn btn-outline btn-sm" onclick="setCycleWeek(1)" id="cwBtn1">Week 1</button>
+        <button class="btn btn-outline btn-sm" onclick="setCycleWeek(2)" id="cwBtn2">Week 2</button>
+        <button class="btn btn-green btn-sm" onclick="setCycleWeek(3)" id="cwBtn3" style="display:none;">🏆 Finals Week</button>
+      </div>
+      <div id="cycleWeekDisplay" style="font-size:0.8rem;color:var(--gold);font-weight:700;margin-bottom:0.7rem;"></div>
+      <div class="mb-section-title">Finals Qualifiers</div>
+      <div id="finalistRoster"></div>
+      <button class="btn btn-outline btn-sm" style="margin-top:0.5rem;" onclick="openAddFinalist()">➕ Add Finalist Manually</button>
+    </div>
+  </div>
+
+  <!-- MEMBER POINTS -->
+  <div class="panel">
+    <div class="panel-head">
+      <h2>🏅 Member Points</h2>
+      <span style="font-size:0.72rem;color:var(--dim);">3 pts per round win · persists across weeks</span>
+    </div>
+    <div class="panel-body">
+      <div id="memberList"><div class="empty"><span class="empty-icon">👥</span>No members yet. Award points from the Game tab.</div></div>
+    </div>
+  </div>
+
+  <!-- PRIZE REDEMPTION -->
+  <div class="panel">
+    <div class="panel-head">
+      <h2>🎁 Prize Redemption</h2>
+    </div>
+    <div class="panel-body">
+      <div id="prizeList"></div>
+      <button class="btn btn-outline btn-sm" style="margin-top:0.5rem;width:100%;" onclick="addPrizeRow()">＋ Add Prize</button>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ═══ USED QUESTIONS PAGE ═══ -->
+<div class="page" id="page-used">
+<div style="max-width:720px;margin:0 auto;padding:1.2rem;display:flex;flex-direction:column;gap:1rem;">
+  <div class="panel">
+    <div class="panel-head">
+      <h2>🗂️ Used Questions</h2>
+      <button class="btn btn-outline btn-sm" onclick="clearAllUsed()">🔄 Clear All</button>
+    </div>
+    <div class="panel-body">
+      <p style="font-size:0.78rem;color:var(--dim);margin-bottom:0.8rem;">Questions asked tonight. Tap <strong>Put back</strong> to return one to the active list.</p>
+      <div id="usedQList"><div class="empty"><span class="empty-icon">✅</span>No used questions yet.</div></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══ CALENDAR PAGE ═══ -->
+<div class="page" id="page-cal">
+<div style="max-width:720px;margin:0 auto;padding:1.2rem;display:flex;flex-direction:column;gap:1rem;">
+  <div class="panel">
+    <div class="panel-head">
+      <h2>📅 Prize Calendar</h2>
+      <span style="font-size:0.72rem;color:var(--dim);">First &amp; last Thursday = 💵 Cash · Middle = ⭐ Premium</span>
+    </div>
+    <div class="panel-body" style="padding:0;">
+      <div id="calGrid" style="display:flex;flex-direction:column;gap:0;"></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ADD FINALIST MODAL -->
+<div class="modal-overlay" id="addFinalistModal">
+  <div class="modal">
+    <span class="modal-icon">🏆</span>
+    <h2>Add Finalist</h2>
+    <p style="font-size:0.82rem;color:var(--dim);margin-bottom:0.9rem;">Enter the member's name and which week they qualified.</p>
+    <input type="text" id="finalistNameInput" placeholder="Member name" style="margin-bottom:0.6rem;">
+    <select id="finalistWeekInput" style="margin-bottom:1rem;">
+      <option value="1">Week 1 qualifier</option>
+      <option value="2">Week 2 qualifier</option>
+    </select>
+    <div class="modal-btns">
+      <button class="btn btn-green" onclick="confirmAddFinalist()">Add</button>
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- REDEEM MODAL -->
+<div class="modal-overlay" id="redeemModal">
+  <div class="modal">
+    <span class="modal-icon">🎁</span>
+    <h2 id="redeemTitle">Redeem Prize</h2>
+    <p id="redeemBody" style="font-size:0.85rem;color:var(--dim);margin-bottom:1rem;"></p>
+    <div class="modal-btns">
+      <button class="btn btn-green" id="redeemConfirmBtn" onclick="confirmRedeem()">Confirm</button>
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="nextRoundModal">
+  <div class="modal">
+    <span class="modal-icon" id="modalIcon">🎯</span>
+    <h2 id="modalTitle">Move to Round 2?</h2>
+    <p id="modalBody">Top 3 advance. Scores reset for Round 2.</p>
+    <div class="modal-btns">
+      <button class="btn btn-gold" id="modalConfirmBtn" onclick="confirmNextRound()">Continue →</button>
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="winnerModal">
+  <div class="modal">
+    <span class="modal-icon">🏆</span>
+    <h2 id="winnerName" style="font-size:1.8rem;color:#4ddd99;"></h2>
+    <p style="font-size:0.95rem;color:var(--gold);font-weight:700;margin-bottom:0.4rem;">Wins the $10 Money Round!</p>
+    <p id="winnerScore" style="color:var(--dim);font-size:0.83rem;margin-bottom:0.6rem;"></p>
+    <div id="winnerTieNotice" style="display:none;background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.4);border-radius:10px;padding:0.6rem 1rem;margin-bottom:0.7rem;font-size:0.82rem;color:#fca5a5;text-align:center;"></div>
+    <div class="modal-btns" style="margin-top:1.1rem;">
+      <button class="btn btn-green" id="recordWinBtn" onclick="recordWin()">🏅 Record Win</button>
+      <button class="btn btn-purple" id="winnerTieBtn" style="display:none;" onclick="document.getElementById('winnerModal').classList.remove('open');openTiebreaker()">⚡ Tie-Breaker</button>
+      <button class="btn btn-gold" onclick="document.getElementById('winnerModal').classList.remove('open')">Close</button>
+      <button class="btn btn-outline" onclick="newMonth()">New Month 🔄</button>
+    </div>
+  </div>
+</div>
+
+<!-- ROUND-END SCORES POPUP -->
+<div class="modal-overlay" id="roundEndModal" style="z-index:500;">
+  <div class="modal" style="max-width:440px;width:95%;max-height:92vh;overflow-y:auto;padding:1.2rem;">
+    <span class="modal-icon" style="font-size:2rem;">🎯</span>
+    <h2 id="roundEndTitle" style="font-size:1.4rem;color:#4ddd99;margin-bottom:0.3rem;"></h2>
+    <div id="roundEndWinner" style="color:var(--gold);font-weight:700;font-size:0.95rem;margin-bottom:1rem;min-height:1.2rem;text-align:center;"></div>
+
+    <!-- Score adjustment -->
+    <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.07em;color:var(--dim);font-weight:700;margin-bottom:0.5rem;">Final Score Check — Adjust if Needed</div>
+    <div id="roundEndScores" style="display:flex;flex-direction:column;gap:0.45rem;margin-bottom:1.1rem;"></div>
+
+    <!-- 3 big copy buttons -->
+    <div style="display:flex;flex-direction:column;gap:0.55rem;margin-bottom:1rem;">
+      <button class="btn btn-green" style="font-size:1rem;padding:0.75rem 1rem;font-weight:800;letter-spacing:0.02em;" onclick="copyRoundEndMsg('intermission',this)">
+        📢 Copy Intermission Message
+      </button>
+      <button class="btn btn-purple" style="font-size:1rem;padding:0.75rem 1rem;font-weight:800;" onclick="copyRoundEndMsg('standings',this)">
+        📊 Copy Standings
+      </button>
+      <button class="btn btn-gold" style="font-size:1rem;padding:0.75rem 1rem;font-weight:800;background:var(--gold);color:#1a0f2e;" onclick="copyRoundEndMsg('finalist',this)">
+        🏆 Copy Finalist Reminder
+      </button>
+    </div>
+
+    <button class="btn btn-outline" style="width:100%;font-size:1rem;padding:0.65rem;" onclick="closeRoundEndModal()">✓ Done</button>
+  </div>
+</div>
+
+<!-- TIE-BREAKER OVERLAY -->
+<div class="tb-overlay" id="tbOverlay">
+  <div class="tb-box">
+    <div class="tb-header">
+      <div style="font-size:2rem;margin-bottom:0.4rem;">⚡</div>
+      <h2>Sudden Death Tie-Breaker</h2>
+      <p id="tbSubtitle">Select the tied players, then pick who answers first.</p>
+    </div>
+    <div id="tbContent"></div>
+    <button class="btn btn-outline" style="width:100%;margin-top:0.5rem;" onclick="closeTiebreaker()">Cancel</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  BUILT-IN LIBRARY
+// ══════════════════════════════════════════════
+const LIBRARY = [
+  {cat:"🎬 90s Movies",questions:[
+    {q:"What 1994 movie features a man saying 'Life is like a box of chocolates'?",a:"Forrest Gump"},
+    {q:"In The Lion King (1994), what is the name of Simba's evil uncle?",a:"Scar"},
+    {q:"Which 1999 film features filmmakers who disappear in the woods?",a:"The Blair Witch Project"},
+    {q:"What 1994 film stars Keanu Reeves as a cop on a bus that can't slow down?",a:"Speed"},
+    {q:"What 1995 animated film features Woody and Buzz Lightyear?",a:"Toy Story"},
+    {q:"In Home Alone (1990), what is the name of the boy left behind?",a:"Kevin McCallister"},
+    {q:"What 1993 film features Bill Murray reliving the same day over and over?",a:"Groundhog Day"},
+    {q:"Which 1999 sci-fi film asks 'What is the Matrix?'",a:"The Matrix"},
+    {q:"What 1990 film features Julia Roberts as a Hollywood prostitute?",a:"Pretty Woman"},
+    {q:"In Titanic (1997), what is the name of the blue diamond necklace?",a:"The Heart of the Ocean"},
+    {q:"Which 1997 film stars Will Smith and Tommy Lee Jones as alien-fighting agents?",a:"Men in Black"},
+    {q:"In The Sixth Sense (1999), what does Cole say he can do?",a:"See dead people"},
+  ]},
+  {cat:"📺 Sitcoms",questions:[
+    {q:"On Friends, what was the name of Ross's pet monkey?",a:"Marcel"},
+    {q:"What city does the show Seinfeld take place in?",a:"New York City"},
+    {q:"In The Fresh Prince of Bel-Air, what city does Will come from?",a:"Philadelphia"},
+    {q:"What is the name of Homer Simpson's boss?",a:"Mr. Burns"},
+    {q:"On Friends, who said 'How you doin'?",a:"Joey Tribbiani"},
+    {q:"In Seinfeld, what is George Costanza's fake name?",a:"Art Vandelay"},
+    {q:"What sitcom features a bar where 'everybody knows your name'?",a:"Cheers"},
+    {q:"On Saved by the Bell, what high school do they attend?",a:"Bayside High"},
+    {q:"On Married with Children, what is Al Bundy's job?",a:"Shoe salesman"},
+    {q:"On Boy Meets World, what is Cory Matthews' best friend's name?",a:"Shawn Hunter"},
+  ]},
+  {cat:"🕰️ 90s History",questions:[
+    {q:"What game console did Sony release in 1994?",a:"PlayStation"},
+    {q:"Who was the US President for most of the 1990s?",a:"Bill Clinton"},
+    {q:"What iconic toy was the must-have gift of Christmas 1996?",a:"Tickle Me Elmo"},
+    {q:"What boy band sang 'I Want It That Way' in 1999?",a:"Backstreet Boys"},
+    {q:"What was the name of the first cloned mammal in 1996?",a:"Dolly"},
+    {q:"What popular 90s handheld device let you raise a virtual pet?",a:"Tamagotchi"},
+    {q:"In what year did the World Wide Web become publicly available?",a:"1991"},
+  ]},
+  {cat:"🎵 Music",questions:[
+    {q:"Who sang 'Baby One More Time' in 1998?",a:"Britney Spears"},
+    {q:"What band sang 'Smells Like Teen Spirit'?",a:"Nirvana"},
+    {q:"Which artist is known as the 'Queen of Pop'?",a:"Madonna"},
+    {q:"What group sang 'Wannabe'?",a:"The Spice Girls"},
+    {q:"Which rapper's real name is Marshall Mathers?",a:"Eminem"},
+    {q:"Who sang 'I Will Always Love You' in The Bodyguard?",a:"Whitney Houston"},
+    {q:"Which band sang 'Don't Speak' in 1996?",a:"No Doubt"},
+    {q:"What is the best-selling album of all time?",a:"Thriller by Michael Jackson"},
+    {q:"What female artist released 'Jagged Little Pill' in 1995?",a:"Alanis Morissette"},
+  ]},
+  {cat:"📖 Poetry & Literature",questions:[
+    {q:"What poetic meter did Gerard Manley Hopkins invent, based on stressed syllables rather than syllable count?",a:"Sprung rhythm"},
+    {q:"Complete the Dylan Thomas line: 'Do not go gentle into that good ___'",a:"Night"},
+    {q:"Which poet wrote 'The Love Song of J. Alfred Prufrock'?",a:"T.S. Eliot"},
+    {q:"Pablo Neruda won the Nobel Prize in Literature in what decade?",a:"1970s (1971)"},
+    {q:"Which Brontë sister wrote under the pen name 'Acton Bell'?",a:"Anne Brontë"},
+    {q:"Who wrote the epic poem 'Paradise Lost' — after going blind?",a:"John Milton"},
+    {q:"'April is the cruellest month' opens which T.S. Eliot masterwork?",a:"The Waste Land"},
+    {q:"What is the literary term for a poem whose first letters of each line spell a word?",a:"Acrostic"},
+    {q:"Which poet wrote 'Howl' in 1956, sparking an obscenity trial?",a:"Allen Ginsberg"},
+    {q:"What is a poem of 14 lines in iambic pentameter called?",a:"A sonnet"},
+    {q:"Who wrote 'Goblin Market', a Victorian poem about two sisters?",a:"Christina Rossetti"},
+    {q:"'I'm Nobody! Who are you?' was written by which reclusive American poet?",a:"Emily Dickinson"},
+    {q:"What nationality was poet Pablo Neruda?",a:"Chilean"},
+    {q:"In what Shakespeare play does the ghost of Hamlet's father appear?",a:"Hamlet"},
+    {q:"Which Walt Whitman collection contains 'Song of Myself'?",a:"Leaves of Grass"},
+  ]},
+  {cat:"🌍 World History",questions:[
+    {q:"In what year did World War II end?",a:"1945"},
+    {q:"Who was the first President of the United States?",a:"George Washington"},
+    {q:"In what year did the Berlin Wall fall?",a:"1989"},
+    {q:"Who was the first woman to win a Nobel Prize?",a:"Marie Curie"},
+    {q:"In what year did Christopher Columbus sail to the Americas?",a:"1492"},
+    {q:"What was the name of the first artificial satellite launched into space?",a:"Sputnik"},
+    {q:"In what year did man first land on the moon?",a:"1969"},
+    {q:"What country was Nelson Mandela president of?",a:"South Africa"},
+  ]},
+  {cat:"🔬 Science & Nature",questions:[
+    {q:"What planet is closest to the Sun?",a:"Mercury"},
+    {q:"What is the chemical formula for water?",a:"H₂O"},
+    {q:"What is the powerhouse of the cell?",a:"The mitochondria"},
+    {q:"What gas makes up most of Earth's atmosphere?",a:"Nitrogen"},
+    {q:"What is the largest organ in the human body?",a:"Skin"},
+    {q:"How many planets are in our solar system?",a:"8"},
+    {q:"What is the hardest natural substance on Earth?",a:"Diamond"},
+    {q:"How many bones are in the adult human body?",a:"206"},
+  ]},
+  {cat:"🏅 Sports",questions:[
+    {q:"How many players are on a basketball team on the court at one time?",a:"5"},
+    {q:"How many points is a touchdown worth in American football?",a:"6"},
+    {q:"What sport is played at Wimbledon?",a:"Tennis"},
+    {q:"What NBA player was nicknamed 'Air Jordan'?",a:"Michael Jordan"},
+    {q:"How many holes are on a standard golf course?",a:"18"},
+    {q:"What country has won the most FIFA World Cups?",a:"Brazil"},
+    {q:"Who holds the record for most Olympic gold medals?",a:"Michael Phelps"},
+  ]},
+  {cat:"🍕 Food & Drink",questions:[
+    {q:"What country does sushi originally come from?",a:"Japan"},
+    {q:"What is the main ingredient in guacamole?",a:"Avocado"},
+    {q:"What vitamin is found most abundantly in oranges?",a:"Vitamin C"},
+    {q:"What is the main ingredient in hummus?",a:"Chickpeas"},
+    {q:"How many teaspoons are in a tablespoon?",a:"3"},
+    {q:"What country invented French fries?",a:"Belgium"},
+    {q:"Which nut is used to make marzipan?",a:"Almonds"},
+  ]},
+  {cat:"🎭 Pop Culture",questions:[
+    {q:"What is the longest-running animated TV show in the US?",a:"The Simpsons"},
+    {q:"Who played Iron Man in the Marvel Cinematic Universe?",a:"Robert Downey Jr."},
+    {q:"What is the name of Batman's butler?",a:"Alfred"},
+    {q:"How many sides does a stop sign have?",a:"8"},
+    {q:"What social media platform uses a bird as its logo?",a:"Twitter (now X)"},
+    {q:"What is the name of SpongeBob's pet snail?",a:"Gary"},
+    {q:"Which superhero is known as the 'Man of Steel'?",a:"Superman"},
+    {q:"What movie features the line 'You can't handle the truth!'?",a:"A Few Good Men"},
+    {q:"Who is the richest fictional character — Bruce Wayne, Tony Stark, or Scrooge McDuck?",a:"Scrooge McDuck"},
+    {q:"What country does the K-pop group BTS come from?",a:"South Korea"},
+  ]},
+  {cat:"🌎 Geography",questions:[
+    {q:"What is the smallest country in the world?",a:"Vatican City"},
+    {q:"Which river is the longest in the world?",a:"The Nile"},
+    {q:"What is the capital of Australia?",a:"Canberra"},
+    {q:"Which country has the most natural lakes?",a:"Canada"},
+    {q:"What ocean is the largest?",a:"The Pacific Ocean"},
+    {q:"Which US state is the largest by area?",a:"Alaska"},
+    {q:"What is the capital of Canada?",a:"Ottawa"},
+    {q:"Which mountain is the tallest in the world?",a:"Mount Everest"},
+    {q:"What continent is Egypt in?",a:"Africa"},
+    {q:"Which country has the most people in the world?",a:"India"},
+  ]},
+  {cat:"🧠 General Knowledge",questions:[
+    {q:"How many colors are in a rainbow?",a:"7"},
+    {q:"What is the chemical symbol for gold?",a:"Au"},
+    {q:"How many days are in a leap year?",a:"366"},
+    {q:"What is the hardest natural substance on Earth?",a:"Diamond"},
+    {q:"How many stripes are on the American flag?",a:"13"},
+    {q:"What planet is known as the Red Planet?",a:"Mars"},
+    {q:"In what year did World War II end?",a:"1945"},
+    {q:"How many sides does a hexagon have?",a:"6"},
+    {q:"What is the most spoken language in the world?",a:"Mandarin Chinese"},
+    {q:"What animal is the symbol of the World Wildlife Fund?",a:"Giant Panda"},
+  ]},
+  {cat:"🎶 2000s Music",questions:[
+    {q:"Which artist released 'Crazy in Love' in 2003?",a:"Beyoncé"},
+    {q:"What band sang 'Mr. Brightside' in 2003?",a:"The Killers"},
+    {q:"Who sang 'Hips Don't Lie' in 2006?",a:"Shakira"},
+    {q:"What OutKast song starts with 'Shake it like a Polaroid picture'?",a:"Hey Ya!"},
+    {q:"Which singer released 'Toxic' in 2004?",a:"Britney Spears"},
+    {q:"What band released 'Boulevard of Broken Dreams'?",a:"Green Day"},
+    {q:"Who sang 'Umbrella' in 2007?",a:"Rihanna"},
+    {q:"What rapper is known as 'Slim Shady'?",a:"Eminem"},
+    {q:"Which group sang 'Bye Bye Bye'?",a:"*NSYNC"},
+    {q:"What 2007 Kanye West album featured 'Stronger'?",a:"Graduation"},
+  ]},
+  {cat:"🏛️ American History",questions:[
+    {q:"Who was the first President of the United States?",a:"George Washington"},
+    {q:"In what year did the US declare independence?",a:"1776"},
+    {q:"Who wrote the Declaration of Independence?",a:"Thomas Jefferson"},
+    {q:"What war was fought between the North and South in the US?",a:"The Civil War"},
+    {q:"Who was the first American woman to win the Nobel Peace Prize?",a:"Jane Addams"},
+    {q:"What amendment abolished slavery in the US?",a:"The 13th Amendment"},
+    {q:"Who gave the 'I Have a Dream' speech?",a:"Martin Luther King Jr."},
+    {q:"What year did the United States land on the moon?",a:"1969"},
+    {q:"Who was president during the Cuban Missile Crisis?",a:"John F. Kennedy"},
+    {q:"What state was the last to join the United States?",a:"Hawaii"},
+  ]},
+  {cat:"🍿 Movies (All Time)",questions:[
+    {q:"What 1972 film is considered one of the greatest of all time?",a:"The Godfather"},
+    {q:"Who directed Jurassic Park?",a:"Steven Spielberg"},
+    {q:"In what film does Tom Hanks play a man stranded on a desert island?",a:"Cast Away"},
+    {q:"Who played Jack in Titanic?",a:"Leonardo DiCaprio"},
+    {q:"What Disney movie features the song 'Let It Go'?",a:"Frozen"},
+    {q:"Which film features the character Hannibal Lecter?",a:"The Silence of the Lambs"},
+    {q:"What is the highest-grossing film of all time (unadjusted)?",a:"Avatar"},
+    {q:"Who played Katniss Everdeen in The Hunger Games?",a:"Jennifer Lawrence"},
+    {q:"In what movie does Bill Murray repeatedly wake up on February 2nd?",a:"Groundhog Day"},
+    {q:"What animated Pixar film takes place mostly in the ocean?",a:"Finding Nemo"},
+  ]},
+  {cat:"💡 Fun & Weird Facts",questions:[
+    {q:"What is the only fruit that grows its seed on the outside?",a:"Strawberry"},
+    {q:"What is the fear of long words called (ironically)?",a:"Hippopotomonstrosesquippedaliophobia"},
+    {q:"How many hearts does an octopus have?",a:"3"},
+    {q:"What color is a polar bear's skin under its white fur?",a:"Black"},
+    {q:"Which planet has a day longer than its year?",a:"Venus"},
+    {q:"What is the most common name in the world?",a:"Muhammad"},
+    {q:"A group of flamingos is called a what?",a:"Flamboyance"},
+    {q:"How many bones does a shark have?",a:"Zero (they have cartilage)"},
+    {q:"What animal cannot stick out its tongue?",a:"Crocodile"},
+    {q:"Honey never spoils — true or false?",a:"True"},
+  ]},
+  {cat:"📱 Technology",questions:[
+    {q:"What company makes the iPhone?",a:"Apple"},
+    {q:"What does 'WWW' stand for?",a:"World Wide Web"},
+    {q:"Who co-founded Microsoft with Bill Gates?",a:"Paul Allen"},
+    {q:"What social media platform was originally called 'The Facebook'?",a:"Facebook"},
+    {q:"What does 'CPU' stand for?",a:"Central Processing Unit"},
+    {q:"What app lets you send disappearing photos?",a:"Snapchat"},
+    {q:"Who is the CEO of Tesla and SpaceX?",a:"Elon Musk"},
+    {q:"What does 'URL' stand for?",a:"Uniform Resource Locator"},
+    {q:"What is the best-selling video game console of all time?",a:"PlayStation 2"},
+    {q:"What year was the first iPhone released?",a:"2007"},
+  ]},
+  {cat:"🐾 Animals",questions:[
+    {q:"What is the fastest land animal?",a:"Cheetah"},
+    {q:"What is a group of wolves called?",a:"A pack"},
+    {q:"Which mammal can fly?",a:"Bat"},
+    {q:"What is the largest animal on Earth?",a:"Blue whale"},
+    {q:"How long is an elephant pregnant before giving birth?",a:"22 months"},
+    {q:"What animal is known as the 'King of the Jungle'?",a:"Lion"},
+    {q:"Which bird cannot fly?",a:"Penguin (or ostrich, emu, kiwi)"},
+    {q:"What do you call a baby kangaroo?",a:"Joey"},
+    {q:"Which animal has the longest lifespan?",a:"Greenland shark (up to 500 years)"},
+    {q:"What color is a giraffe's tongue?",a:"Black/dark purple"},
+  ]},
+  {cat:"🎸 Classic Rock",questions:[
+    {q:"What band is Mick Jagger the lead singer of?",a:"The Rolling Stones"},
+    {q:"Which band wrote 'Stairway to Heaven'?",a:"Led Zeppelin"},
+    {q:"What singer is known as 'The Boss'?",a:"Bruce Springsteen"},
+    {q:"Which band had a 'Hotel California'?",a:"The Eagles"},
+    {q:"Who is the lead singer of Aerosmith?",a:"Steven Tyler"},
+    {q:"What band released 'Bohemian Rhapsody'?",a:"Queen"},
+    {q:"Who sang 'Johnny B. Goode'?",a:"Chuck Berry"},
+    {q:"What band featured John, Paul, George, and Ringo?",a:"The Beatles"},
+    {q:"Which rock star was known as 'The Purple One'?",a:"Prince"},
+    {q:"Who sang 'Born to Run'?",a:"Bruce Springsteen"},
+  ]},
+  {cat:"🚀 Space & Astronomy",questions:[
+    {q:"What is the closest planet to the Sun?",a:"Mercury"},
+    {q:"How many moons does Earth have?",a:"1"},
+    {q:"What is the name of the first artificial satellite launched into space?",a:"Sputnik"},
+    {q:"Which planet has the most moons?",a:"Saturn"},
+    {q:"What is the name of the galaxy we live in?",a:"The Milky Way"},
+    {q:"Who was the first human to walk on the moon?",a:"Neil Armstrong"},
+    {q:"What is the hottest planet in our solar system?",a:"Venus"},
+    {q:"How long does it take Earth to orbit the Sun?",a:"365.25 days / one year"},
+    {q:"What is a shooting star actually made of?",a:"Meteoroid / space rock burning up"},
+    {q:"What planet is famous for its rings?",a:"Saturn"},
+  ]},
+  {cat:"📺 90s Cartoons",questions:[
+    {q:"What show featured Beavis and Butt-Head?",a:"MTV's Beavis and Butt-Head"},
+    {q:"Who lives in a pineapple under the sea?",a:"SpongeBob SquarePants"},
+    {q:"What cartoon dog solved mysteries with Scooby-Doo?",a:"Scooby-Doo"},
+    {q:"What is the name of the pink cat on Rugrats?",a:"Fluffy"},
+    {q:"In Animaniacs, what were the names of the Warner siblings?",a:"Yakko, Wakko, and Dot"},
+    {q:"What 90s cartoon featured a boy genius named Dexter?",a:"Dexter's Laboratory"},
+    {q:"What planet do the Flintstones live in (time period)?",a:"The Stone Age / Bedrock"},
+    {q:"Who is the arch-enemy of Bugs Bunny?",a:"Elmer Fudd"},
+    {q:"What show featured children as adults in a fantasy world?",a:"Recess"},
+    {q:"What cartoon family lived next to the Flanders family?",a:"The Simpsons"},
+  ]},
+  {cat:"🏀 Sports Stars",questions:[
+    {q:"Who holds the NBA record for most career points (as of 2024)?",a:"LeBron James"},
+    {q:"What golfer is known as 'The Golden Bear'?",a:"Jack Nicklaus"},
+    {q:"Which soccer player is known as 'CR7'?",a:"Cristiano Ronaldo"},
+    {q:"Who won the most Grand Slam tennis titles (men's) as of 2024?",a:"Novak Djokovic"},
+    {q:"What boxer is known as 'The Greatest'?",a:"Muhammad Ali"},
+    {q:"Who holds the record for most home runs in MLB history?",a:"Barry Bonds (762)"},
+    {q:"What swimmer won 23 Olympic gold medals?",a:"Michael Phelps"},
+    {q:"Which NFL team has won the most Super Bowls?",a:"New England Patriots (6)"},
+    {q:"What is Serena Williams' home country?",a:"United States"},
+    {q:"Who scored the famous 'Hand of God' goal in soccer?",a:"Diego Maradona"},
+  ]},
+  {cat:"🗺️ US States",questions:[
+    {q:"What is the capital of New York state?",a:"Albany"},
+    {q:"Which US state is known as the 'Sunshine State'?",a:"Florida"},
+    {q:"What state is the Grand Canyon in?",a:"Arizona"},
+    {q:"Which state has the most people?",a:"California"},
+    {q:"What is the smallest US state by area?",a:"Rhode Island"},
+    {q:"Which state is known as the 'Lone Star State'?",a:"Texas"},
+    {q:"What state was Abraham Lincoln born in?",a:"Kentucky"},
+    {q:"Which state has the most coastline?",a:"Alaska"},
+    {q:"What is the capital of Illinois?",a:"Springfield"},
+    {q:"Which state is Niagara Falls located in?",a:"New York"},
+  ]},
+  {cat:"🍔 Brands & Logos",questions:[
+    {q:"What fast food chain has the slogan 'I'm Lovin' It'?",a:"McDonald's"},
+    {q:"What shoe company has the 'swoosh' logo?",a:"Nike"},
+    {q:"What coffee chain has a green mermaid logo?",a:"Starbucks"},
+    {q:"What car company makes the Mustang?",a:"Ford"},
+    {q:"What soda brand uses a polar bear in its ads?",a:"Coca-Cola"},
+    {q:"What tech company has a bitten apple as its logo?",a:"Apple"},
+    {q:"What store is known for its big blue box and Swedish meatballs?",a:"IKEA"},
+    {q:"What brand makes Oreo cookies?",a:"Nabisco / Mondelez"},
+    {q:"What company owns Instagram and WhatsApp?",a:"Meta (formerly Facebook)"},
+    {q:"What brand's slogan is 'Just Do It'?",a:"Nike"},
+  ]},
+  {cat:"🎄 Holidays & Traditions",questions:[
+    {q:"What do you call the day after Thanksgiving in the US?",a:"Black Friday"},
+    {q:"What holiday involves dressing up and asking for candy?",a:"Halloween"},
+    {q:"On what date is Independence Day celebrated in the US?",a:"July 4th"},
+    {q:"What is the Jewish festival of lights called?",a:"Hanukkah"},
+    {q:"What holiday celebrates mothers?",a:"Mother's Day"},
+    {q:"In what month does Thanksgiving fall in the US?",a:"November"},
+    {q:"What is the 12 days of Christmas song about?",a:"Gifts given over 12 days"},
+    {q:"What do people traditionally do at midnight on New Year's Eve?",a:"Kiss / countdown / toast"},
+    {q:"Who brings gifts to children on Christmas Eve in the US?",a:"Santa Claus"},
+    {q:"What food is traditionally eaten on Thanksgiving?",a:"Turkey"},
+  ]},
+  {cat:"📺 2000s TV",questions:[
+    {q:"What show features a meth-cooking chemistry teacher named Walter White?",a:"Breaking Bad"},
+    {q:"What show is set on a mysterious island after a plane crash?",a:"Lost"},
+    {q:"Who is the main character in Grey's Anatomy?",a:"Meredith Grey"},
+    {q:"What HBO show featured Tony Soprano?",a:"The Sopranos"},
+    {q:"What show featured four women in New York: Carrie, Samantha, Charlotte, and Miranda?",a:"Sex and the City"},
+    {q:"What animated show features a family in Quahog, Rhode Island?",a:"Family Guy"},
+    {q:"What NBC show had contestants stranded in remote locations competing for $1 million?",a:"Survivor"},
+    {q:"What reality show featured Donald Trump saying 'You're fired'?",a:"The Apprentice"},
+    {q:"What show features the Dunder Mifflin paper company?",a:"The Office"},
+    {q:"What teen drama is set in the zip code 90210?",a:"Beverly Hills, 90210"},
+  ]},
+  {cat:"🎃 Horror & Thriller",questions:[
+    {q:"What 1975 Spielberg film features a great white shark terrorizing a beach town?",a:"Jaws"},
+    {q:"What is the name of the killer in Friday the 13th?",a:"Jason Voorhees"},
+    {q:"What 1980 film features Jack Nicholson saying 'Here's Johnny!'?",a:"The Shining"},
+    {q:"What is the name of the creepy clown in Stephen King's 'It'?",a:"Pennywise"},
+    {q:"What 1973 film features a girl whose head spins around?",a:"The Exorcist"},
+    {q:"What horror franchise features Freddy Krueger?",a:"A Nightmare on Elm Street"},
+    {q:"What 1996 horror-comedy features characters who love scary movies?",a:"Scream"},
+    {q:"What is the name of the doll in Child's Play?",a:"Chucky"},
+    {q:"Who wrote Dracula?",a:"Bram Stoker"},
+    {q:"What island-based thriller series from Netflix became hugely popular in 2021?",a:"Squid Game"},
+  ]},
+  {cat:"🌊 Ocean & Sea Life",questions:[
+    {q:"What is the largest ocean on Earth?",a:"The Pacific Ocean"},
+    {q:"What fish is known as the fastest in the ocean?",a:"Sailfish"},
+    {q:"How many arms does a starfish typically have?",a:"5"},
+    {q:"What is the most venomous fish in the world?",a:"Stonefish"},
+    {q:"What sea creature shoots ink when scared?",a:"Octopus (or squid)"},
+    {q:"What is a baby whale called?",a:"Calf"},
+    {q:"What is the longest shark species?",a:"Whale shark"},
+    {q:"What percentage of the ocean has been explored?",a:"About 20%"},
+    {q:"What sea creature has no brain or heart?",a:"Jellyfish"},
+    {q:"What is the colorful reef off the coast of Australia?",a:"The Great Barrier Reef"},
+  ]},
+  {cat:"💰 Money & Business",questions:[
+    {q:"What currency does Japan use?",a:"Yen"},
+    {q:"What does 'CEO' stand for?",a:"Chief Executive Officer"},
+    {q:"Who founded Amazon?",a:"Jeff Bezos"},
+    {q:"What is the world's most valuable company (as of recent years)?",a:"Apple"},
+    {q:"What is the New York Stock Exchange abbreviated as?",a:"NYSE"},
+    {q:"What currency do most European countries use?",a:"Euro"},
+    {q:"What does 'ATM' stand for?",a:"Automated Teller Machine"},
+    {q:"Who is on the US $100 bill?",a:"Benjamin Franklin"},
+    {q:"What does 'GDP' stand for?",a:"Gross Domestic Product"},
+    {q:"Who founded Tesla?",a:"Elon Musk (and others including Martin Eberhard)"},
+  ]},
+  {cat:"🎲 Games & Toys",questions:[
+    {q:"In Monopoly, what is the most expensive property?",a:"Boardwalk"},
+    {q:"How many squares are on a standard chess board?",a:"64"},
+    {q:"What is the best-selling board game of all time?",a:"Chess"},
+    {q:"In Scrabble, how many points is the letter 'Q' worth?",a:"10 points"},
+    {q:"What toy brand makes LEGO bricks?",a:"LEGO Group (Denmark)"},
+    {q:"How many cards are in a standard deck?",a:"52"},
+    {q:"What game involves guessing a word by asking yes or no questions?",a:"20 Questions"},
+    {q:"In Clue (Cluedo), how many suspect characters are there?",a:"6"},
+    {q:"What number is opposite the 6 on a standard die?",a:"1"},
+    {q:"What is the name of the yellow fever in Candy Land?",a:"Candy Land doesn't have fever — the character is King Kandy"},
+  ]},
+  {cat:"🌍 World Culture",questions:[
+    {q:"What country is the Eiffel Tower in?",a:"France"},
+    {q:"What is the most popular sport in the world?",a:"Soccer (football)"},
+    {q:"What language is spoken in Brazil?",a:"Portuguese"},
+    {q:"What country is famous for sushi and ramen?",a:"Japan"},
+    {q:"In what country would you find the Colosseum?",a:"Italy"},
+    {q:"What is the currency of the UK?",a:"British pound sterling"},
+    {q:"What country gave the US the Statue of Liberty?",a:"France"},
+    {q:"What is the most visited tourist destination in the world?",a:"Paris, France"},
+    {q:"What dance is native to Argentina?",a:"Tango"},
+    {q:"In what country is the Great Wall?",a:"China"},
+  ]},
+  {cat:"🧪 Science Facts",questions:[
+    {q:"What is the chemical symbol for water?",a:"H₂O"},
+    {q:"How many bones are in the adult human body?",a:"206"},
+    {q:"What is the speed of light (approximately)?",a:"186,000 miles per second (300,000 km/s)"},
+    {q:"What planet is closest in size to Earth?",a:"Venus"},
+    {q:"What gas do plants absorb from the air?",a:"Carbon dioxide (CO₂)"},
+    {q:"What is the powerhouse of the cell?",a:"Mitochondria"},
+    {q:"What is the most abundant gas in Earth's atmosphere?",a:"Nitrogen (78%)"},
+    {q:"What is the atomic number of carbon?",a:"6"},
+    {q:"What force keeps us on the ground?",a:"Gravity"},
+    {q:"What is the largest organ in the human body?",a:"The skin"},
+  ]},
+  {cat:"🎤 R&B & Hip Hop",questions:[
+    {q:"What rapper's real name is Shawn Carter?",a:"Jay-Z"},
+    {q:"What singer is known as the 'Queen of R&B'?",a:"Mary J. Blige"},
+    {q:"Who released the album 'Lemonade' in 2016?",a:"Beyoncé"},
+    {q:"What rapper is from Compton, California and released 'Good Kid, M.A.A.D City'?",a:"Kendrick Lamar"},
+    {q:"What is Drake's hometown?",a:"Toronto, Canada"},
+    {q:"Who was in a hip-hop duo with Jay-Z before his solo career took off?",a:"Trick Daddy / No — Jay-Z was solo; Outkast = Andre 3000 & Big Boi"},
+    {q:"What singer's real name is Onika Tanya Maraj?",a:"Nicki Minaj"},
+    {q:"Who sang 'No Scrubs' with TLC?",a:"TLC (T-Boz, Left Eye, Chilli)"},
+    {q:"What 2Pac album was released after his death?",a:"The Don Killuminati: The 7 Day Theory (Makaveli)"},
+    {q:"What rapper is known as 'Biggie' or 'Notorious B.I.G.'?",a:"Christopher Wallace"},
+  ]},
+  {cat:"🏰 Mythology & Legends",questions:[
+    {q:"Who is the Greek god of the sea?",a:"Poseidon"},
+    {q:"What is the name of Thor's hammer?",a:"Mjölnir"},
+    {q:"In Greek mythology, who flew too close to the sun?",a:"Icarus"},
+    {q:"What is the Roman equivalent of Zeus?",a:"Jupiter"},
+    {q:"What creature is half-man, half-bull in Greek myth?",a:"Minotaur"},
+    {q:"Who is the Norse god of mischief?",a:"Loki"},
+    {q:"What is the name of the river of the underworld in Greek myth?",a:"The Styx"},
+    {q:"Who killed Medusa?",a:"Perseus"},
+    {q:"In Egyptian mythology, who is the god of the sun?",a:"Ra"},
+    {q:"What is the name of the king who turned everything to gold?",a:"King Midas"},
+  ]},
+  {cat:"🎬 Disney & Pixar",questions:[
+    {q:"What is the name of the snowman in Frozen?",a:"Olaf"},
+    {q:"Who is the villain in The Little Mermaid?",a:"Ursula"},
+    {q:"What is the name of Cinderella's fairy godmother's spell words?",a:"Bibbidi-Bobbidi-Boo"},
+    {q:"In Toy Story, who is Woody's owner?",a:"Andy"},
+    {q:"What Disney movie features a girl who cuts her hair and joins the army?",a:"Mulan"},
+    {q:"What is the name of the rat who wants to be a chef?",a:"Remy (Ratatouille)"},
+    {q:"Who voices Buzz Lightyear in Toy Story?",a:"Tim Allen"},
+    {q:"What is the name of Sleeping Beauty?",a:"Aurora (Briar Rose)"},
+    {q:"In Up, what is the old man's name?",a:"Carl Fredricksen"},
+    {q:"What Disney princess has a pet chameleon named Pascal?",a:"Rapunzel (Tangled)"},
+  ]},
+  {cat:"📚 Books & Authors",questions:[
+    {q:"Who wrote the stream-of-consciousness novel 'Mrs Dalloway'?",a:"Virginia Woolf"},
+    {q:"What two cities open 'A Tale of Two Cities'?",a:"London and Paris"},
+    {q:"Who wrote 'Invisible Man' (1952) about Black life in America?",a:"Ralph Ellison"},
+    {q:"What is the subtitle of Mary Shelley's 'Frankenstein'?",a:"The Modern Prometheus"},
+    {q:"Who wrote '1984'?",a:"George Orwell"},
+    {q:"What is Captain Ahab hunting in Moby Dick?",a:"A white whale"},
+    {q:"Who wrote 'The Great Gatsby'?",a:"F. Scott Fitzgerald"},
+    {q:"In what novel does the character Atticus Finch appear?",a:"To Kill a Mockingbird"},
+    {q:"Who wrote 'Beloved', the Pulitzer Prize-winning novel about slavery?",a:"Toni Morrison"},
+    {q:"What Harper Lee novel was published 55 years after 'To Kill a Mockingbird'?",a:"Go Set a Watchman"},
+    {q:"Who wrote 'Giovanni's Room', a novel set in 1950s Paris?",a:"James Baldwin"},
+    {q:"What poet and author wrote 'I Know Why the Caged Bird Sings'?",a:"Maya Angelou"},
+  ]},
+  {cat:"🍽️ Food Around the World",questions:[
+    {q:"What country invented pizza?",a:"Italy"},
+    {q:"What is the main ingredient in guacamole?",a:"Avocado"},
+    {q:"What is sushi typically wrapped in?",a:"Nori (seaweed)"},
+    {q:"What country is known for inventing croissants?",a:"Austria (popularized in France)"},
+    {q:"What is the spicy Korean fermented cabbage dish?",a:"Kimchi"},
+    {q:"What grain is used to make most pasta?",a:"Wheat (semolina)"},
+    {q:"What is the main ingredient in hummus?",a:"Chickpeas"},
+    {q:"What country is famous for fish and chips?",a:"England (UK)"},
+    {q:"What fruit is used to make wine?",a:"Grapes"},
+    {q:"What cheese is traditionally on a Philly cheesesteak?",a:"Cheez Whiz or provolone"},
+  ]},
+  {cat:"🎪 Random Fun",questions:[
+    {q:"How many licks does it take to get to the center of a Tootsie Pop (the owl's answer)?",a:"Three"},
+    {q:"What is the name of the ship in Pirates of the Caribbean?",a:"The Black Pearl"},
+    {q:"What number do you call for 911 in the UK?",a:"999"},
+    {q:"What is the name of Sherlock Holmes' sidekick?",a:"Dr. John Watson"},
+    {q:"What does 'RSVP' stand for?",a:"Répondez s'il vous plaît (Please reply)"},
+    {q:"What is the most common birthday in the US?",a:"September 9th"},
+    {q:"In what hand does the Statue of Liberty hold her torch?",a:"Right hand"},
+    {q:"What shape is a yield sign?",a:"Triangle (downward-pointing)"},
+    {q:"How many keys are on a standard piano?",a:"88"},
+    {q:"What is the loudest animal on Earth?",a:"Sperm whale (or pistol shrimp)"},
+  ]},
+  {cat:"🏠 Home & Everyday Life",questions:[
+    {q:"What do you call the person who delivers mail?",a:"Mail carrier / postal worker"},
+    {q:"Which direction does a clock's hands move?",a:"Clockwise"},
+    {q:"How many teaspoons are in a tablespoon?",a:"3"},
+    {q:"What is the most common blood type?",a:"O positive (O+)"},
+    {q:"What household item is used to measure temperature?",a:"Thermometer"},
+    {q:"How many colors are in the American flag?",a:"3 (red, white, blue)"},
+    {q:"What is a group of crows called?",a:"A murder"},
+    {q:"How many minutes are in a day?",a:"1,440"},
+    {q:"What is the name for a word that is spelled the same forwards and backwards?",a:"Palindrome"},
+    {q:"What is the most recycled material in the world?",a:"Steel"},
+  ]},
+  {cat:"🌟 Famous People",questions:[
+    {q:"What scientist developed the theory of relativity?",a:"Albert Einstein"},
+    {q:"Who was the first female Prime Minister of the UK?",a:"Margaret Thatcher"},
+    {q:"What artist painted the Mona Lisa?",a:"Leonardo da Vinci"},
+    {q:"Who is the founder of modern nursing?",a:"Florence Nightingale"},
+    {q:"What president was on Mount Rushmore first (leftmost)?",a:"George Washington"},
+    {q:"Who invented the telephone?",a:"Alexander Graham Bell"},
+    {q:"What famous physicist was confined to a wheelchair?",a:"Stephen Hawking"},
+    {q:"Who was the first woman to win a Nobel Prize?",a:"Marie Curie"},
+    {q:"What civil rights leader was assassinated in Memphis in 1968?",a:"Martin Luther King Jr."},
+    {q:"Who was Napoleon Bonaparte?",a:"French military leader and Emperor of France"},
+  ]},
+  {cat:"⚽ Soccer / Football",questions:[
+    {q:"What country has won the most FIFA World Cups?",a:"Brazil (5 times)"},
+    {q:"What club does Lionel Messi play for (as of 2024)?",a:"Inter Miami"},
+    {q:"What is the nickname of the English national soccer team?",a:"The Three Lions"},
+    {q:"How many players are on a soccer field per team?",a:"11"},
+    {q:"What is the name of the trophy given to the World Cup winner?",a:"The FIFA World Cup Trophy"},
+    {q:"Which country hosted the 2022 FIFA World Cup?",a:"Qatar"},
+    {q:"What team has won the most UEFA Champions League titles?",a:"Real Madrid"},
+    {q:"What is a 'hat trick' in soccer?",a:"Scoring 3 goals in one game"},
+    {q:"Who is the all-time top scorer in World Cup history?",a:"Miroslav Klose (16 goals)"},
+    {q:"What color card means a player is ejected in soccer?",a:"Red card"},
+  ]},
+  {cat:"🎭 Broadway & Theater",questions:[
+    {q:"What musical features the song 'Memory'?",a:"Cats"},
+    {q:"Who wrote the music for Hamilton?",a:"Lin-Manuel Miranda"},
+    {q:"What musical is based on the life of Elton John?",a:"The Devil Wears Prada — no, Rocketman is the film; there is no Elton John Broadway musical yet"},
+    {q:"What musical features 'The Music of the Night'?",a:"The Phantom of the Opera"},
+    {q:"What famous Broadway theater is on 45th Street in New York?",a:"Majestic Theatre"},
+    {q:"What musical is about Alexander Hamilton?",a:"Hamilton"},
+    {q:"What is the longest-running show in Broadway history?",a:"The Phantom of the Opera"},
+    {q:"What musical features orphan Annie and Daddy Warbucks?",a:"Annie"},
+    {q:"What Shakespeare play features the line 'To be or not to be'?",a:"Hamlet"},
+    {q:"What musical is set during the Vietnam War?",a:"Miss Saigon"},
+  ]},
+  {cat:"🚗 Cars & Vehicles",questions:[
+    {q:"What country is Ferrari from?",a:"Italy"},
+    {q:"What does 'SUV' stand for?",a:"Sport Utility Vehicle"},
+    {q:"What car company makes the Corvette?",a:"Chevrolet"},
+    {q:"What is the best-selling car of all time?",a:"Toyota Corolla"},
+    {q:"What does 'MPG' stand for?",a:"Miles Per Gallon"},
+    {q:"What German city is Volkswagen headquartered in?",a:"Wolfsburg"},
+    {q:"What is the top speed of most US highway speed limits?",a:"70–75 mph (varies by state)"},
+    {q:"What car brand makes the Prius hybrid?",a:"Toyota"},
+    {q:"What shape is a typical stop sign?",a:"Octagon"},
+    {q:"What does the 'E' on a gas gauge mean?",a:"Empty"},
+  ]},
+  {cat:"🌿 Health & Body",questions:[
+    {q:"How many chambers does the human heart have?",a:"4"},
+    {q:"What vitamin do you get from sunlight?",a:"Vitamin D"},
+    {q:"What is the longest bone in the human body?",a:"Femur (thigh bone)"},
+    {q:"How many teeth does an adult human have (including wisdom teeth)?",a:"32"},
+    {q:"What does the liver do?",a:"Filters toxins from the blood"},
+    {q:"What is a normal resting heart rate for adults?",a:"60–100 beats per minute"},
+    {q:"What part of the eye controls how much light enters?",a:"The iris (pupil)"},
+    {q:"What is the most common cause of blindness worldwide?",a:"Cataracts"},
+    {q:"How much of the human body is water?",a:"About 60%"},
+    {q:"What is the name of the tube that connects your mouth to your stomach?",a:"Esophagus"},
+  ]},
+  {cat:"🌐 Internet & Social Media",questions:[
+    {q:"What does 'LOL' stand for?",a:"Laugh Out Loud"},
+    {q:"What is the most visited website in the world?",a:"Google"},
+    {q:"What app lets you share short videos with a 'For You' page?",a:"TikTok"},
+    {q:"What does 'GIF' stand for?",a:"Graphics Interchange Format"},
+    {q:"In what year was YouTube founded?",a:"2005"},
+    {q:"What is the '@' symbol called?",a:"The at sign"},
+    {q:"What social platform is known for pinning images to boards?",a:"Pinterest"},
+    {q:"Who invented the World Wide Web?",a:"Tim Berners-Lee"},
+    {q:"What does 'WiFi' stand for?",a:"Wireless Fidelity"},
+    {q:"What app lets you send a message that disappears after 24 hours?",a:"Snapchat (or Instagram Stories)"},
+  ]},
+  {cat:"🎯 Odds & Ends",questions:[
+    {q:"What is the most popular Halloween candy in the US?",a:"Reese's Peanut Butter Cups"},
+    {q:"What number is considered unlucky in many Western cultures?",a:"13"},
+    {q:"How many players are on a standard baseball team on the field?",a:"9"},
+    {q:"What is the name of the punctuation mark '&'?",a:"Ampersand"},
+    {q:"What is the dot over the letter 'i' called?",a:"A tittle"},
+    {q:"What does a thermometer measure?",a:"Temperature"},
+    {q:"What is the name for a word opposite in meaning to another word?",a:"Antonym"},
+    {q:"What is 15% of 200?",a:"30"},
+    {q:"How many zeros are in one million?",a:"6"},
+    {q:"What comes after a trillion?",a:"Quadrillion"},
+  ]},
+  {cat:"🏡 TV Game Shows",questions:[
+    {q:"What game show has contestants buy vowels and spin a wheel?",a:"Wheel of Fortune"},
+    {q:"What show features Alex Trebek as host (classic)?",a:"Jeopardy!"},
+    {q:"On The Price is Right, what do contestants try to do?",a:"Guess the price of items"},
+    {q:"What game show features a 'lifeline' called 'Phone a Friend'?",a:"Who Wants to Be a Millionaire"},
+    {q:"What NBC show has celebrities lip-sync against each other?",a:"Lip Sync Battle"},
+    {q:"On Deal or No Deal, how many briefcases are there?",a:"26"},
+    {q:"What show features home cooks competing for a cash prize?",a:"MasterChef"},
+    {q:"What game show slogan is 'Come on down!'?",a:"The Price is Right"},
+    {q:"What show has teams racing around the world for $1 million?",a:"The Amazing Race"},
+    {q:"What singing competition was originally judged by Simon Cowell, Paula Abdul, and Randy Jackson?",a:"American Idol"},
+  ]},
+  {cat:"🌙 90s & 2000s Nostalgia",questions:[
+    {q:"What toy let you raise a virtual pet on a keychain?",a:"Tamagotchi"},
+    {q:"What website was the go-to for music before Spotify?",a:"Napster (or iTunes)"},
+    {q:"What flip phone was extremely popular in the early 2000s?",a:"Motorola Razr"},
+    {q:"What store sold everything for a dollar?",a:"Dollar Tree / Dollar Store"},
+    {q:"What was the name of the most popular chat program in the late 90s?",a:"AOL Instant Messenger (AIM)"},
+    {q:"What toy was a squishy ball with spiky plastic hair?",a:"Koosh Ball"},
+    {q:"What dance move did MC Hammer popularize?",a:"The Hammer Dance"},
+    {q:"What 90s fashion trend involved wearing overalls with one strap undone?",a:"Overalls with one strap down"},
+    {q:"What website used dial-up 'You've Got Mail' sound?",a:"AOL"},
+    {q:"What handheld game device had a gray brick design and played Tetris?",a:"Game Boy"},
+  ]},
+  {cat:"🎙️ Country Music",questions:[
+    {q:"What country singer is known as 'The Man in Black'?",a:"Johnny Cash"},
+    {q:"Who sang 'I Will Always Love You' first (before Whitney Houston)?",a:"Dolly Parton"},
+    {q:"What city is considered the home of country music?",a:"Nashville, Tennessee"},
+    {q:"Who sang 'Friends in Low Places'?",a:"Garth Brooks"},
+    {q:"What female country star released '1989' (originally a country album)?",a:"Taylor Swift"},
+    {q:"Who is known as the 'Queen of Country'?",a:"Loretta Lynn"},
+    {q:"What duo sang 'Islands in the Stream'?",a:"Kenny Rogers and Dolly Parton"},
+    {q:"Who sang 'Take Me Home, Country Roads'?",a:"John Denver"},
+    {q:"What country music TV show ran from 1969 to 1971?",a:"Hee Haw"},
+    {q:"What is the name of the famous country music hall of fame in Nashville?",a:"Country Music Hall of Fame"},
+  ]},
+  {cat:"🔥 Hard: Poetry & Lit",questions:[
+    {q:"What poetic meter did Gerard Manley Hopkins invent?",a:"Sprung rhythm"},
+    {q:"Which Brontë sister wrote under the pen name 'Acton Bell'?",a:"Anne Brontë"},
+    {q:"Who wrote 'Paradise Lost' — after going completely blind?",a:"John Milton"},
+    {q:"'April is the cruellest month' opens which poem?",a:"The Waste Land (T.S. Eliot)"},
+    {q:"Which poet wrote 'Howl' and faced an obscenity trial in 1957?",a:"Allen Ginsberg"},
+    {q:"What literary term describes a poem whose first letter of each line spells a word?",a:"Acrostic"},
+    {q:"Who wrote 'Goblin Market'?",a:"Christina Rossetti"},
+    {q:"Walt Whitman's 'Song of Myself' appears in which collection?",a:"Leaves of Grass"},
+    {q:"Which Spanish-language poet wrote 'Twenty Love Poems and a Song of Despair'?",a:"Pablo Neruda"},
+    {q:"What is the name of the strict 17-syllable Japanese poem form?",a:"Haiku"},
+    {q:"Who wrote 'The Waste Land'?",a:"T.S. Eliot"},
+    {q:"Complete: 'Do not go gentle into that good ___'",a:"Night (Dylan Thomas)"},
+    {q:"Sylvia Plath's semi-autobiographical novel is called what?",a:"The Bell Jar"},
+    {q:"What literary movement did Allen Ginsberg, Jack Kerouac, and Lawrence Ferlinghetti belong to?",a:"The Beat Generation"},
+    {q:"Which ancient Greek poet wrote the Iliad and the Odyssey?",a:"Homer"},
+  ]},
+  {cat:"🔥 Hard: World Lit",questions:[
+    {q:"What Russian author wrote 'Crime and Punishment'?",a:"Fyodor Dostoevsky"},
+    {q:"Gabriel García Márquez is known for which style of fiction blending magic and reality?",a:"Magical realism"},
+    {q:"Who wrote 'One Hundred Years of Solitude'?",a:"Gabriel García Márquez"},
+    {q:"In what century did Dante write the Divine Comedy?",a:"14th century"},
+    {q:"Which Japanese author wrote 'The Sound of Waves' and 'The Sea of Fertility'?",a:"Yukio Mishima"},
+    {q:"What is the first line of Tolstoy's Anna Karenina about happy vs. unhappy families?",a:"'All happy families are alike; each unhappy family is unhappy in its own way'"},
+    {q:"Who wrote 'The Trial' and 'The Metamorphosis'?",a:"Franz Kafka"},
+    {q:"Which Nobel laureate wrote 'Things Fall Apart'?",a:"Chinua Achebe"},
+    {q:"What poet wrote 'The Divine Comedy' — Inferno, Purgatorio, Paradiso?",a:"Dante Alighieri"},
+    {q:"Who wrote 'Nausea' and was a founder of Existentialism?",a:"Jean-Paul Sartre"},
+  ]},
+];
+
+// ══════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════
+let round = 1;
+let activeQ = -1;
+let answerVisible = false;
+let players = [];
+let myQuestions = [];
+let mqEditIndex = null;
+let activeCat = 'All';
+let activeLibTab = 0;
+let addedToGame = new Set();
+
+// NEW: used question tracker
+let usedQs = new Set(); // stores question text as key — persisted to localStorage
+let roundQCount = 0; // questions asked this round
+let roundTarget = 10; // questions per round (Theresa's discretion)
+let _roundEndPopupShown = false; // prevent double-trigger per round
+
+// NEW: winner history (persisted to localStorage)
+let winHistory = [];
+let hofOpen = false;
+
+// TIE-BREAKER state
+let tbStep = 0;
+let tbCandidates = [];
+let tbMode = false; // true = we're in auto tiebreaker mode
+
+// ══════════════════════════════════════════════
+//  LOCAL STORAGE
+// ══════════════════════════════════════════════
+function saveHistory(){
+  try{ localStorage.setItem('ttt_winHistory', JSON.stringify(winHistory)); }catch(e){}
+  pushSync();
+}
+function loadHistory(){
+  try{
+    const h=localStorage.getItem('ttt_winHistory');
+    if(h) winHistory=JSON.parse(h);
+  }catch(e){}
+}
+
+// ══════════════════════════════════════════════
+//  MEMBER POINTS DATABASE
+// ══════════════════════════════════════════════
+let memberDB = {}; // {name: {points, finalsWeek, totalWins, lastSeen}}
+let cycleWeek = 1; // current week in the 3-week cycle (1, 2, or 3)
+let prizes = [
+  {name:'3–4 Day Premium', cost:15},
+  {name:'2-Week Premium', cost:30},
+  {name:"Author's Anthology Copy", cost:50}
+];
+let pendingRedeem = null; // {memberName, prizeName, cost}
+
+function saveMemberDB(){
+  try{
+    localStorage.setItem('ttt_memberDB', JSON.stringify(memberDB));
+    localStorage.setItem('ttt_cycleWeek', String(cycleWeek));
+    localStorage.setItem('ttt_prizes', JSON.stringify(prizes));
+  }catch(e){}
+  pushSync();
+}
+function mergeDuplicateMembers(db){
+  // Merge entries that differ only by capitalization — keep the first one found
+  const seen={}, out={};
+  Object.entries(db).forEach(([k,v])=>{
+    const low=k.toLowerCase();
+    if(seen[low]){
+      // Merge points/wins into the existing entry
+      out[seen[low]].points=(out[seen[low]].points||0)+(v.points||0);
+      out[seen[low]].totalWins=(out[seen[low]].totalWins||0)+(v.totalWins||0);
+      if(!out[seen[low]].finalsWeek && v.finalsWeek) out[seen[low]].finalsWeek=v.finalsWeek;
+    } else {
+      seen[low]=k; out[k]=Object.assign({},v);
+    }
+  });
+  return out;
+}
+
+function loadMemberDB(){
+  try{
+    const m=localStorage.getItem('ttt_memberDB');
+    const w=localStorage.getItem('ttt_cycleWeek');
+    const pr=localStorage.getItem('ttt_prizes');
+    if(m) memberDB=mergeDuplicateMembers(JSON.parse(m));
+    if(w) cycleWeek=parseInt(w)||1;
+    if(pr) prizes=JSON.parse(pr);
+  }catch(e){}
+}
+loadMemberDB();
+
+// Award a round win to a member: +3 pts, mark as finalist for current cycle week
+function memberDBKey(name){
+  // Case-insensitive lookup — find existing key that matches, else use name as-is
+  const lower=name.toLowerCase();
+  const existing=Object.keys(memberDB).find(k=>k.toLowerCase()===lower);
+  return existing||name;
+}
+
+function awardRoundWin(name){
+  if(!name) return;
+  name=memberDBKey(name); // normalize to existing key if any
+  if(!memberDB[name]) memberDB[name]={points:0,finalsWeek:null,totalWins:0,lastSeen:''};
+  const m=memberDB[name];
+  m.points+=3;
+  m.totalWins=(m.totalWins||0)+1;
+  m.lastSeen=new Date().toLocaleDateString('en-US',{month:'short',year:'numeric'});
+  // Mark as finalist if not already (and we're in week 1 or 2, not finals week 3)
+  if(cycleWeek<3 && !m.finalsWeek){
+    m.finalsWeek=cycleWeek;
+  }
+  saveMemberDB();
+  renderMemberTab();
+  // Flash
+  const flash=document.createElement('div');
+  flash.style.cssText='position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:300;'+
+    'background:linear-gradient(135deg,#b45309,#f5c842);color:#1a0f2e;'+
+    'font-weight:800;font-size:0.9rem;padding:0.5rem 1.3rem;border-radius:20px;pointer-events:none;'+
+    'box-shadow:0 4px 20px rgba(245,200,66,0.4);';
+  flash.textContent=`🏅 ${name} +3 pts! (${m.points} total)`;
+  document.body.appendChild(flash);
+  setTimeout(()=>flash.remove(),2200);
+}
+
+// Called from winner modal when $10 finals prize is recorded — reset that winner's points
+function resetMemberPoints(name){
+  name=memberDBKey(name);
+  if(memberDB[name]){
+    memberDB[name].points=0;
+    memberDB[name].finalsWeek=null;
+    saveMemberDB();
+    renderMemberTab();
+  }
+}
+
+// Cycle management
+function setCycleWeek(w){
+  cycleWeek=w;
+  saveMemberDB();
+  renderMemberTab();
+}
+function resetCycle(){
+  if(!confirm('Start a fresh 3-week cycle? This clears all Finals qualifications (points are kept).')) return;
+  Object.values(memberDB).forEach(m=>m.finalsWeek=null);
+  cycleWeek=1;
+  saveMemberDB();
+  renderMemberTab();
+}
+
+// Add a finalist manually
+function openAddFinalist(){
+  document.getElementById('finalistNameInput').value='';
+  document.getElementById('addFinalistModal').classList.add('open');
+}
+function confirmAddFinalist(){
+  const name=document.getElementById('finalistNameInput').value.trim();
+  const week=parseInt(document.getElementById('finalistWeekInput').value);
+  if(!name){alert('Enter a name');return;}
+  if(!memberDB[name]) memberDB[name]={points:0,finalsWeek:null,totalWins:0,lastSeen:''};
+  memberDB[name].finalsWeek=week;
+  saveMemberDB();
+  closeModal();
+  renderMemberTab();
+}
+
+// Prize redemption
+function openRedeem(memberName, prizeIdx){
+  const prize=prizes[prizeIdx];
+  const m=memberDB[memberName];
+  if(!m) return;
+  if(m.points<prize.cost){
+    alert(`${memberName} only has ${m.points} pts — needs ${prize.cost} for "${prize.name}".`); return;
+  }
+  pendingRedeem={memberName, prizeName:prize.name, cost:prize.cost, prizeIdx};
+  document.getElementById('redeemTitle').textContent=`Redeem: ${prize.name}`;
+  document.getElementById('redeemBody').textContent=
+    `${memberName} has ${m.points} pts. Redeeming "${prize.name}" costs ${prize.cost} pts, leaving them with ${m.points-prize.cost} pts.`;
+  document.getElementById('redeemModal').classList.add('open');
+}
+function confirmRedeem(){
+  if(!pendingRedeem) return;
+  const m=memberDB[pendingRedeem.memberName];
+  if(m){ m.points-=pendingRedeem.cost; if(m.points<0) m.points=0; }
+  saveMemberDB();
+  closeModal();
+  renderMemberTab();
+  pendingRedeem=null;
+}
+
+function addPrizeRow(){
+  prizes.push({name:'New Prize',cost:3});
+  renderPrizeList();
+  // focus the new name field
+  setTimeout(()=>{
+    const inp=document.getElementById(`pname-${prizes.length-1}`);
+    if(inp){ inp.select(); inp.focus(); }
+  },50);
+}
+function deletePrizeRow(i){
+  prizes.splice(i,1);
+  saveMemberDB();
+  renderPrizeList();
+}
+function onPrizeChange(){
+  // read all fields and save
+  const updated=[];
+  prizes.forEach((_,i)=>{
+    const name=(document.getElementById(`pname-${i}`)?.value||'').trim();
+    const cost=parseInt(document.getElementById(`pcost-${i}`)?.value||'0');
+    if(name) updated.push({name,cost:cost||0});
+  });
+  prizes=updated;
+  saveMemberDB();
+}
+
+// Render the full Members tab
+function renderMemberTab(){
+  renderFinalistRoster();
+  renderMemberList();
+  renderPrizeList();
+  renderCycleWeekBtns();
+}
+
+function renderCycleWeekBtns(){
+  const display=document.getElementById('cycleWeekDisplay');
+  if(!display) return;
+  [1,2,3].forEach(w=>{
+    const btn=document.getElementById(`cwBtn${w}`);
+    if(!btn) return;
+    btn.style.background= w===cycleWeek?'rgba(245,200,66,0.2)':'';
+    btn.style.borderColor= w===cycleWeek?'var(--gold)':'';
+    btn.style.color= w===cycleWeek?'var(--gold)':'';
+  });
+  const labels={1:'Week 1 — Regular Play',2:'Week 2 — Regular + Week-1 Winners accumulate pts',3:'🏆 Finals Week — Qualifiers compete for $10'};
+  display.textContent=`Current: ${labels[cycleWeek]||''}`;
+}
+
+function renderFinalistRoster(){
+  const el=document.getElementById('finalistRoster');
+  if(!el) return;
+  const qualifiers=Object.entries(memberDB)
+    .filter(([,m])=>m.finalsWeek)
+    .sort((a,b)=>a[1].finalsWeek-b[1].finalsWeek||a[0].localeCompare(b[0]));
+  if(!qualifiers.length){
+    el.innerHTML='<div style="font-size:0.78rem;color:var(--dim);padding:0.3rem 0;">No qualifiers yet. Award round wins to qualify members.</div>';
+    return;
+  }
+  el.innerHTML=qualifiers.map(([name,m])=>`
+    <div class="cycle-week">
+      <span class="mb-badge ${m.finalsWeek===1?'mb-badge-w1':'mb-badge-w2'}">Week ${m.finalsWeek}</span>
+      <span class="cycle-week-names">${esc(name)}</span>
+      <span style="font-size:0.72rem;color:var(--gold);">${m.points} pts</span>
+      <button class="award-btn" onclick="removeFinalQualification('${esc(name)}')" style="border-color:rgba(239,68,68,0.5);color:#fca5a5;background:rgba(239,68,68,0.1);">✕</button>
+    </div>`).join('');
+}
+
+function removeFinalQualification(name){
+  name=memberDBKey(name);
+  if(!memberDB[name]) return;
+  if(!confirm(`Remove ${name} from Finals qualifiers?`)) return;
+  memberDB[name].finalsWeek=null;
+  saveMemberDB();
+  renderMemberTab();
+}
+
+function renderMemberList(){
+  const el=document.getElementById('memberList');
+  if(!el) return;
+  const all=Object.entries(memberDB).sort((a,b)=>b[1].points-a[1].points||a[0].localeCompare(b[0]));
+  if(!all.length){
+    el.innerHTML='<div class="empty"><span class="empty-icon">👥</span>No members yet. Use 🏅+3 on the Game tab to award round wins.</div>';
+    return;
+  }
+  el.innerHTML=all.map(([name,m])=>`
+    <div class="mb-row">
+      <span class="mb-name">${esc(name)}</span>
+      ${m.finalsWeek?`<span class="mb-badge mb-badge-finals">Finals W${m.finalsWeek}</span>`:''}
+      <span class="mb-pts">${m.points} pts</span>
+      <button class="award-btn" onclick="awardRoundWin('${esc(name)}')" title="+3 pts">+3</button>
+      <button class="award-btn" onclick="openRedeemForMember('${esc(name)}')" title="Redeem a prize" style="border-color:rgba(77,221,153,0.5);color:#4ddd99;background:rgba(77,221,153,0.08);">🎁</button>
+      <button class="award-btn" onclick="deleteMember('${esc(name)}')" title="Remove member" style="border-color:rgba(239,68,68,0.5);color:#fca5a5;background:rgba(239,68,68,0.1);">✕</button>
+    </div>`).join('');
+}
+
+function deleteMember(name){
+  name=memberDBKey(name);
+  if(!confirm(`Remove ${name} from members entirely?`)) return;
+  delete memberDB[name];
+  saveMemberDB();
+  renderMemberTab();
+}
+
+function openRedeemForMember(name){
+  name=memberDBKey(name);
+  const m=memberDB[name];
+  if(!m){return;}
+  const opts=prizes.map((p,i)=>`${p.name} (${p.cost} pts)`).join('\n');
+  const idx=parseInt(prompt(`${name} has ${m.points} pts.\n\nChoose prize to redeem:\n${prizes.map((p,i)=>`${i+1}. ${p.name} — ${p.cost} pts`).join('\n')}\n\nEnter number:`));
+  if(isNaN(idx)||idx<1||idx>prizes.length) return;
+  openRedeem(name, idx-1);
+}
+
+function renderPrizeList(){
+  const el=document.getElementById('prizeList');
+  if(!el) return;
+  el.innerHTML=prizes.map((p,i)=>`
+    <div class="prize-row" style="gap:0.4rem;">
+      <input type="text" id="pname-${i}" value="${esc(p.name)}" placeholder="Prize name"
+        onchange="onPrizeChange()" onblur="onPrizeChange()"
+        style="flex:1;background:rgba(255,255,255,0.07);border:1px solid var(--border);border-radius:6px;padding:0.3rem 0.5rem;color:var(--cream);font-size:0.82rem;">
+      <input type="number" id="pcost-${i}" value="${p.cost}" min="0"
+        onchange="onPrizeChange()" onblur="onPrizeChange()"
+        style="width:4.5rem;background:rgba(255,255,255,0.07);border:1px solid var(--border);border-radius:6px;padding:0.3rem 0.4rem;color:var(--gold);font-size:0.82rem;font-weight:700;text-align:center;">
+      <span style="font-size:0.72rem;color:var(--dim);white-space:nowrap;">pts</span>
+      <button class="award-btn" onclick="openRedeem('',${i})" title="Redeem" style="border-color:rgba(77,221,153,0.5);color:#4ddd99;background:rgba(77,221,153,0.08);">🎁</button>
+      <button class="award-btn" onclick="deletePrizeRow(${i})" title="Remove" style="border-color:rgba(239,68,68,0.5);color:#fca5a5;background:rgba(239,68,68,0.1);">✕</button>
+    </div>`).join('');
+}
+
+function saveGameState(){
+  try{
+    localStorage.setItem('ttt_players', JSON.stringify(players));
+    localStorage.setItem('ttt_questions', JSON.stringify(myQuestions));
+    localStorage.setItem('ttt_round', String(round));
+    localStorage.setItem('ttt_addedToGame', JSON.stringify([...addedToGame]));
+    localStorage.setItem('ttt_usedQs', JSON.stringify([...usedQs]));
+  }catch(e){}
+  pushSync();
+}
+function loadGameState(){
+  try{
+    const p=localStorage.getItem('ttt_players');
+    const q=localStorage.getItem('ttt_questions');
+    const r=localStorage.getItem('ttt_round');
+    const a=localStorage.getItem('ttt_addedToGame');
+    const u=localStorage.getItem('ttt_usedQs');
+    if(p) players=JSON.parse(p);
+    if(q) myQuestions=JSON.parse(q);
+    if(r) round=parseInt(r)||1;
+    if(a) addedToGame=new Set(JSON.parse(a));
+    if(u) usedQs=new Set(JSON.parse(u));
+  }catch(e){}
+}
+
+// ══════════════════════════════════════════════
+//  TABS
+// ══════════════════════════════════════════════
+function switchTab(name){
+  const names=['game','myq','fetch','scripts','members','used','cal'];
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',names[i]===name));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+name));
+  if(name==='game') renderQList();
+  if(name==='myq'){ renderLibrary(); renderMyQList(); }
+  if(name==='members') renderMemberTab();
+  if(name==='used') renderUsedTab();
+  if(name==='scripts') initScripts();
+  if(name==='cal') renderCalendar();
+}
+
+// ══════════════════════════════════════════════
+//  LIVE FETCH
+// ══════════════════════════════════════════════
+function decodeHTML(str){
+  const txt=document.createElement('textarea');
+  txt.innerHTML=str; return txt.value;
+}
+
+function setStatus(id,msg,cls=''){
+  document.getElementById(id).innerHTML=`<div class="src-status ${cls}">${msg}</div>`;
+}
+
+async function safeFetch(url){
+  const proxies=[
+    u=>u,
+    u=>`https://corsproxy.io/?${encodeURIComponent(u)}`,
+    u=>`https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+  ];
+  for(const proxy of proxies){
+    try{
+      const r=await fetch(proxy(url),{signal:AbortSignal.timeout(7000)});
+      if(r.ok) return r;
+    }catch(e){}
+  }
+  throw new Error('All fetch attempts failed');
+}
+
+function storeResults(id, questions){
+  window['_fq_'+id]=questions;
+}
+
+function renderFetchResults(containerId, questions){
+  storeResults(containerId, questions);
+  const el=document.getElementById(containerId);
+  if(!questions.length){
+    el.innerHTML='<div class="src-status error">No questions returned. Try a different category.</div>';
+    return;
+  }
+  const rows=questions.map((q,i)=>`
+    <div class="fq-row" id="${containerId}-row-${i}">
+      <div class="fq-content">
+        <div class="fq-q">${esc(q.q)}</div>
+        <div class="fq-a">✓ ${esc(q.a)}</div>
+        <div class="fq-cat">${esc(q.cat)}</div>
+      </div>
+      <button class="fq-add" onclick="addFetchQ('${containerId}',${i})">+ Add</button>
+    </div>
+  `).join('');
+  el.innerHTML=rows+`<button class="fetch-add-all" onclick="addAllFetch('${containerId}')">+ Add All to Game</button>`;
+}
+
+async function fetchOTDB(){
+  const cat=document.getElementById('otdb-cat').value;
+  const diff=document.getElementById('otdb-diff').value;
+  const amt=document.getElementById('otdb-amt').value;
+  const btn=event.target; btn.disabled=true; btn.textContent='Fetching…';
+  setStatus('otdb-results','⏳ Loading questions…','loading');
+  try{
+    let url=`https://opentdb.com/api.php?amount=${amt}&type=multiple`;
+    if(cat!=='0') url+=`&category=${cat}`;
+    if(diff) url+=`&difficulty=${diff}`;
+    const r=await safeFetch(url);
+    const data=await r.json();
+    if(data.response_code!==0) throw new Error('No results');
+    const qs=data.results.map(q=>({
+      q:decodeHTML(q.question),
+      a:decodeHTML(q.correct_answer),
+      cat:`🎓 ${decodeHTML(q.category)}`
+    }));
+    renderFetchResults('otdb-results',qs);
+  }catch(e){
+    setStatus('otdb-results','❌ Could not connect. Use the <strong>Random Round</strong> generator below for offline questions.','error');
+  }
+  btn.disabled=false; btn.textContent='🔄 Fetch Questions';
+}
+
+async function fetchTTA(){
+  const cat=document.getElementById('tta-cat').value;
+  const diff=document.getElementById('tta-diff').value;
+  const amt=document.getElementById('tta-amt').value;
+  const btn=event.target; btn.disabled=true; btn.textContent='Fetching…';
+  setStatus('tta-results','⏳ Loading questions…','loading');
+  try{
+    let url=`https://the-trivia-api.com/v2/questions?limit=${amt}`;
+    if(cat) url+=`&categories=${cat}`;
+    if(diff) url+=`&difficulties=${diff}`;
+    const r=await safeFetch(url);
+    const data=await r.json();
+    const qs=data.map(q=>({
+      q:q.question.text||q.question,
+      a:q.correctAnswer,
+      cat:`🌍 ${q.category||'Trivia'}`
+    }));
+    renderFetchResults('tta-results',qs);
+  }catch(e){
+    setStatus('tta-results','❌ Could not connect. Use the <strong>Random Round</strong> generator below for offline questions.','error');
+  }
+  btn.disabled=false; btn.textContent='🔄 Fetch Questions';
+}
+
+async function fetchJeopardy(){
+  const amt=document.getElementById('jeo-amt').value;
+  const btn=event.target; btn.disabled=true; btn.textContent='Fetching…';
+  setStatus('jeo-results','⏳ Loading questions…','loading');
+  try{
+    const url=`https://jservice.io/api/random?count=${amt}`;
+    const r=await safeFetch(url);
+    const data=await r.json();
+    const qs=data.filter(q=>q.question&&q.answer&&q.question.trim())
+      .map(q=>({
+        q:q.question.replace(/<[^>]+>/g,'').trim(),
+        a:q.answer.replace(/<[^>]+>/g,'').trim(),
+        cat:`📺 Jeopardy: ${(q.category&&q.category.title)||'Random'}`
+      }));
+    renderFetchResults('jeo-results',qs);
+  }catch(e){
+    setStatus('jeo-results','❌ Could not connect. Use the <strong>Random Round</strong> generator below for offline questions.','error');
+  }
+  btn.disabled=false; btn.textContent='🔄 Fetch Questions';
+}
+
+function addFetchQ(containerId, idx){
+  const questions=window['_fq_'+containerId]||[];
+  const q=questions[idx]; if(!q) return;
+  myQuestions.push({q:q.q, a:q.a, cat:q.cat});
+  const btn=document.querySelector(`#${containerId}-row-${idx} .fq-add`);
+  if(btn){btn.textContent='✓ Added';btn.className='fq-add done';btn.disabled=true;}
+  renderQList(); updateMyQCount(); buildCatFilter(); saveGameState();
+}
+
+function addAllFetch(containerId){
+  const questions=window['_fq_'+containerId]||[];
+  questions.forEach(q=>myQuestions.push({q:q.q,a:q.a,cat:q.cat}));
+  document.querySelectorAll(`#${containerId} .fq-add`).forEach(b=>{b.textContent='✓ Added';b.className='fq-add done';b.disabled=true;});
+  renderQList(); updateMyQCount(); buildCatFilter(); saveGameState();
+  const allBtn=document.querySelector(`#${containerId} .fetch-add-all`);
+  if(allBtn){allBtn.textContent='✓ All Added to Game';allBtn.disabled=true;}
+}
+
+// ── RANDOM ROUND GENERATOR ──
+function generateRound(){
+  const amt=parseInt(document.getElementById('gen-amt').value)||10;
+  const catEl=document.getElementById('gen-cat');
+  const selectedCats=Array.from(catEl.selectedOptions).map(o=>o.value);
+  let pool=[];
+  if(selectedCats.includes('all')||!selectedCats.length){
+    LIBRARY.forEach(c=>pool.push(...c.questions.map(q=>({...q,cat:c.cat}))));
+  } else {
+    selectedCats.forEach(sc=>{
+      const found=LIBRARY.find(c=>c.cat===sc);
+      if(found) pool.push(...found.questions.map(q=>({...q,cat:found.cat})));
+    });
+  }
+  for(let i=pool.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [pool[i],pool[j]]=[pool[j],pool[i]];
+  }
+  const picked=pool.slice(0,Math.min(amt,pool.length));
+  storeResults('gen-results', picked);
+  const el=document.getElementById('gen-results');
+  if(!picked.length){el.innerHTML='<div class="src-status error">No questions in selected categories.</div>';return;}
+  const backBtn=`<button onclick="document.getElementById('page-fetch').scrollTop=0;" style="display:block;width:100%;margin-bottom:0.6rem;padding:0.45rem;background:rgba(245,200,66,0.1);border:1px solid var(--gold);border-radius:8px;color:var(--gold);font-size:0.8rem;font-weight:700;cursor:pointer;text-align:center;">⬆ Back to sources (OTDB · TTA · Jeopardy)</button>`;
+  el.innerHTML=backBtn+picked.map((q,i)=>`
+    <div class="fq-row" id="gen-results-row-${i}">
+      <div class="fq-content">
+        <div class="fq-q">${esc(q.q)}</div>
+        <div class="fq-a">✓ ${esc(q.a)}</div>
+        <div class="fq-cat">${esc(q.cat)}</div>
+      </div>
+      <button class="fq-add" onclick="addFetchQ('gen-results',${i})">+ Add</button>
+    </div>
+  `).join('')+`<button class="fetch-add-all" onclick="addAllFetch('gen-results')">+ Add All to Game</button>`;
+}
+
+// ══════════════════════════════════════════════
+//  LIBRARY
+// ══════════════════════════════════════════════
+function renderLibrary(){
+  const tabsEl=document.getElementById('libTabs');
+  tabsEl.innerHTML=LIBRARY.map((cat,i)=>`
+    <button class="lib-tab ${i===activeLibTab?'active':''}" onclick="setLibTab(${i})">${cat.cat}</button>
+  `).join('');
+  renderLibBody();
+}
+function setLibTab(i){ activeLibTab=i; renderLibrary(); }
+function renderLibBody(){
+  const el=document.getElementById('libBody');
+  const cat=LIBRARY[activeLibTab];
+  el.innerHTML=`
+    <div class="lib-cat-header">${cat.cat} — ${cat.questions.length} questions</div>
+    ${cat.questions.map((q,i)=>{
+      const key=cat.cat+'||'+i;
+      const added=addedToGame.has(key);
+      return `
+        <div class="lib-q-row ${added?'added':''}">
+          <div class="lib-q-num">Q${i+1}</div>
+          <div class="lib-q-content">
+            <div class="lib-q-text">${esc(q.q)}</div>
+            <div class="lib-q-ans">✓ ${esc(q.a)}</div>
+          </div>
+          <button class="lib-add-btn ${added?'done':''}" onclick="addFromLib('${cat.cat}',${i})" ${added?'disabled':''}>
+            ${added?'Added':'+ Add'}
+          </button>
+        </div>
+      `;
+    }).join('')}
+  `;
+}
+function addFromLib(catName,qi){
+  const cat=LIBRARY.find(c=>c.cat===catName); if(!cat) return;
+  const q=cat.questions[qi]; const key=catName+'||'+qi;
+  if(addedToGame.has(key)) return;
+  addedToGame.add(key);
+  myQuestions.push({q:q.q,a:q.a,cat:catName});
+  renderLibBody(); renderMyQList(); renderQList(); updateMyQCount(); buildCatFilter(); saveGameState();
+}
+
+// ══════════════════════════════════════════════
+//  MY QUESTIONS
+// ══════════════════════════════════════════════
+function saveMqQuestion(){
+  const q=document.getElementById('mqQ').value.trim();
+  const a=document.getElementById('mqA').value.trim();
+  if(!q){document.getElementById('mqQ').focus();return;}
+  if(mqEditIndex!==null){
+    myQuestions[mqEditIndex]={...myQuestions[mqEditIndex],q,a:a||'—'};
+    mqEditIndex=null;
+  } else {
+    myQuestions.unshift({q,a:a||'—',cat:'⭐ Mine'});
+  }
+  document.getElementById('mqQ').value='';
+  document.getElementById('mqA').value='';
+  document.getElementById('mqFormCard').classList.remove('editing');
+  document.getElementById('mqFormTitle').textContent='➕ Add a New Question';
+  document.getElementById('mqSaveBtn').textContent='Save Question';
+  document.getElementById('mqCancelBtn').style.display='none';
+  renderMyQList(); renderQList(); updateMyQCount(); buildCatFilter(); saveGameState(); renderCatTracker();
+}
+function editMqQuestion(i){
+  mqEditIndex=i;
+  const mq=myQuestions[i];
+  document.getElementById('mqQ').value=mq.q;
+  document.getElementById('mqA').value=mq.a==='—'?'':mq.a;
+  document.getElementById('mqFormCard').classList.add('editing');
+  document.getElementById('mqFormTitle').textContent='✏️ Editing Question';
+  document.getElementById('mqSaveBtn').textContent='Update Question';
+  document.getElementById('mqCancelBtn').style.display='inline-flex';
+  document.getElementById('mqQ').focus();
+}
+function deleteMqQuestion(i){
+  if(!confirm('Delete this question?')) return;
+  const mq=myQuestions[i];
+  for(const key of addedToGame){
+    const [catName,qi]=key.split('||');
+    const cat=LIBRARY.find(c=>c.cat===catName);
+    if(cat&&cat.questions[parseInt(qi)]&&cat.questions[parseInt(qi)].q===mq.q){addedToGame.delete(key);break;}
+  }
+  myQuestions.splice(i,1);
+  if(mqEditIndex===i) cancelMqEdit();
+  renderMyQList(); renderQList(); updateMyQCount(); buildCatFilter(); saveGameState();
+  renderLibBody();
+}
+function cancelMqEdit(){
+  mqEditIndex=null;
+  document.getElementById('mqQ').value='';
+  document.getElementById('mqA').value='';
+  document.getElementById('mqFormCard').classList.remove('editing');
+  document.getElementById('mqFormTitle').textContent='➕ Add a New Question';
+  document.getElementById('mqSaveBtn').textContent='Save Question';
+  document.getElementById('mqCancelBtn').style.display='none';
+}
+function renderMyQList(){
+  const el=document.getElementById('myQList');
+  if(!myQuestions.length){
+    el.innerHTML='<div class="empty"><span class="empty-icon">📋</span>Nothing saved yet.</div>';return;
+  }
+  el.innerHTML=myQuestions.map((mq,i)=>`
+    <div class="mq-card">
+      <div class="mq-card-num">${mq.cat||'⭐ Mine'} · Q${i+1}</div>
+      <div class="mq-card-q">${esc(mq.q)}</div>
+      <div class="mq-card-a">✓ ${esc(mq.a)}</div>
+      <div class="mq-card-btns">
+        <button class="btn-blue" onclick="editMqQuestion(${i})">✏️ Edit</button>
+        <button class="btn-red-sm" onclick="deleteMqQuestion(${i})">🗑 Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+function updateMyQCount(){ document.getElementById('myQCount').textContent=myQuestions.length; }
+
+// ══════════════════════════════════════════════
+//  GAME Q LIST + CATEGORY FILTER
+// ══════════════════════════════════════════════
+function buildCatFilter(){
+  const cats=['All',...new Set(myQuestions.map(q=>q.cat).filter(Boolean))];
+  if(!cats.includes(activeCat)) activeCat='All';
+  const el=document.getElementById('catFilter');
+  el.innerHTML=cats.map(c=>`
+    <span class="cat-pill ${c===activeCat?'active':''}" onclick="setCat('${c.replace(/'/g,"\\'")}')"> ${c}</span>
+  `).join('');
+}
+function setCat(cat){ activeCat=cat; buildCatFilter(); renderQList(); }
+function filteredQuestions(){ return activeCat==='All'?myQuestions:myQuestions.filter(q=>q.cat===activeCat); }
+
+function renderQList(){
+  const el=document.getElementById('qList');
+  buildCatFilter();
+  const all=filteredQuestions();
+  const usedCount=[...usedQs].filter(k=>all.some(q=>q.q===k)).length;
+  document.getElementById('qListCount').textContent=all.length?`${all.length} question${all.length!==1?'s':''}` : '';
+  // used tracker label
+  const usedLabel=document.getElementById('usedQLabel');
+  const clearBtn=document.getElementById('clearUsedBtn');
+  if(usedCount>0){
+    usedLabel.textContent=`✓ ${usedCount} used`;
+    clearBtn.style.display='inline-block';
+  } else {
+    usedLabel.textContent='';
+    clearBtn.style.display='none';
+  }
+  // Only show unused questions in the main game list
+  const unused=all.filter(q=>!usedQs.has(q.q));
+  if(!unused.length){
+    const msg=usedCount>0
+      ? `All ${all.length} question${all.length!==1?'s':''} have been used tonight. <a href="#" onclick="switchTab('used');return false;" style="color:var(--gold);">See Used tab</a> to put some back.`
+      : myQuestions.length?'No questions in this category.':'Add questions in <strong>My Questions</strong> or fetch from <strong>🌐 Live Questions</strong>.';
+    el.innerHTML=`<div class="empty"><span class="empty-icon">📝</span>${msg}</div>`;return;
+  }
+  el.innerHTML=unused.map((q,i)=>{
+    const realIdx=all.indexOf(q);
+    const isActive=realIdx===activeQ;
+    return `
+      <div class="q-item ${isActive?'active':''}" onclick="selectQuestion(${realIdx})">
+        <div style="flex:1;min-width:0;">
+          <div class="q-item-meta">${q.cat||'Mine'} · Q${realIdx+1}</div>
+          <div class="q-item-text">${esc(q.q)}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.3rem;flex-shrink:0;">
+          <button class="copy-q-btn" title="Copy question" onclick="event.stopPropagation();copyQuestion(${realIdx})" id="copyqbtn-${realIdx}">📋</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+  // Update the Used tab visibility and count
+  const usedTabEl=document.getElementById('usedTab');
+  const usedCountEl=document.getElementById('usedTabCount');
+  if(usedTabEl){ usedTabEl.style.display=usedCount>0?'':'none'; }
+  if(usedCountEl){ usedCountEl.textContent=usedCount; }
+}
+
+function renderUsedTab(){
+  const el=document.getElementById('usedQList');
+  if(!el) return;
+  const all=filteredQuestions();
+  const usedList=all.filter(q=>usedQs.has(q.q));
+  if(!usedList.length){
+    el.innerHTML='<div class="empty"><span class="empty-icon">✅</span>No used questions yet.</div>';
+    return;
+  }
+  el.innerHTML=usedList.map((q,i)=>`
+    <div style="display:flex;align-items:flex-start;gap:0.5rem;padding:0.55rem 0.65rem;
+      background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);
+      border-radius:9px;margin-bottom:0.4rem;">
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:0.65rem;color:var(--dim);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.2rem;">${esc(q.cat||'Mine')}</div>
+        <div style="font-size:0.9rem;color:var(--cream);opacity:0.75;">${esc(q.q)}</div>
+      </div>
+      <button onclick="unUseQuestion(${all.indexOf(q)})"
+        style="flex-shrink:0;padding:0.3rem 0.6rem;font-size:0.72rem;font-weight:700;
+          background:rgba(77,221,153,0.15);border:1px solid rgba(77,221,153,0.4);
+          color:#4ddd99;border-radius:7px;cursor:pointer;white-space:nowrap;touch-action:manipulation;">
+        ↩ Put back
+      </button>
+    </div>
+  `).join('');
+}
+
+// ══════════════════════════════════════════════
+//  CALENDAR
+// ══════════════════════════════════════════════
+function renderCalendar(){
+  const el = document.getElementById('calGrid');
+  if(!el) return;
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  // Show from current month through 18 months ahead
+  let rows = [];
+  const startYear = today.getFullYear();
+  const startMonth = today.getMonth();
+  for(let m = 0; m < 18; m++){
+    const year = startYear + Math.floor((startMonth + m) / 12);
+    const month = (startMonth + m) % 12;
+    const thursdays = getThursdaysInMonth(year, month);
+    if(!thursdays.length) continue;
+    // Month header
+    rows.push(`<div style="padding:0.6rem 1rem 0.3rem;font-size:0.7rem;font-weight:800;text-transform:uppercase;
+      letter-spacing:0.1em;color:var(--dim);border-top:1px solid var(--border);background:rgba(0,0,0,0.12);">
+      ${monthNames[month]} ${year}
+    </div>`);
+    thursdays.forEach(thu => {
+      const prize = getPrizeForDate(thu);
+      const isCash = prize.type === 'cash';
+      const isToday = thu.toDateString() === today.toDateString();
+      const isPast = thu < today;
+      const dayNum = thu.getDate();
+      const suffix = dayNum===1?'st':dayNum===2?'nd':dayNum===3?'rd':'th';
+      const label = isCash ? '💵 $10 Cash Night' : '⭐ 1-Week Premium Night';
+      const accent = isCash ? '#f5c842' : '#c084fc';
+      const bg = isToday ? (isCash ? 'rgba(245,200,66,0.18)' : 'rgba(192,132,252,0.18)') : 'transparent';
+      rows.push(`
+        <div style="display:flex;align-items:center;gap:0.75rem;padding:0.6rem 1rem;
+          background:${bg};border-top:1px solid rgba(255,255,255,0.05);
+          opacity:${isPast&&!isToday?'0.38':'1'};">
+          <div style="flex-shrink:0;text-align:center;min-width:3rem;">
+            <div style="font-size:1.3rem;font-weight:900;line-height:1;color:${accent};">${dayNum}</div>
+            <div style="font-size:0.58rem;color:var(--dim);text-transform:uppercase;letter-spacing:0.06em;">${suffix}</div>
+          </div>
+          <div style="flex:1;">
+            <div style="font-size:0.88rem;font-weight:700;color:${isToday?accent:'var(--cream)'};">${label}</div>
+            ${isToday?'<div style="font-size:0.65rem;color:'+accent+';font-weight:700;margin-top:0.1rem;">← TONIGHT</div>':''}
+          </div>
+          <div style="flex-shrink:0;font-size:0.65rem;padding:0.18rem 0.5rem;border-radius:12px;
+            background:${isCash?'rgba(245,200,66,0.15)':'rgba(192,132,252,0.15)'};
+            color:${accent};font-weight:700;border:1px solid ${accent}40;">
+            ${isCash?'Cash':'Premium'}
+          </div>
+        </div>
+      `);
+    });
+  }
+  el.innerHTML = rows.join('');
+  // Scroll to today if present
+  setTimeout(()=>{
+    const todayEl = el.querySelector('[style*="TONIGHT"]');
+    if(todayEl) todayEl.scrollIntoView({behavior:'smooth', block:'center'});
+  }, 100);
+}
+
+function unUseQuestion(idx){
+  const all=filteredQuestions();
+  if(!all[idx]) return;
+  usedQs.delete(all[idx].q);
+  try{ localStorage.setItem('ttt_usedQs',JSON.stringify([...usedQs])); }catch(e){}
+  renderQList(); renderUsedTab();
+  // If Used tab is now empty, switch to game tab
+  if(usedQs.size===0) switchTab('game');
+}
+
+function clearAllUsed(){
+  if(!confirm('Remove all questions from the Used list? They\'ll reappear in the main question list.')) return;
+  usedQs.clear();
+  try{ localStorage.setItem('ttt_usedQs',JSON.stringify([])); }catch(e){}
+  renderQList(); renderUsedTab();
+  switchTab('game');
+}
+
+function selectQuestion(i){
+  const all=filteredQuestions();
+  activeQ=i; answerVisible=false;
+  const q=all[i];
+  // Mark as used and persist immediately
+  const isNew = !usedQs.has(q.q);
+  usedQs.add(q.q);
+  try{ localStorage.setItem('ttt_usedQs', JSON.stringify([...usedQs])); }catch(e){}
+  if(isNew){ roundQCount++; updateRoundQCount(); }
+  updateCatTracker(q.cat);
+  document.getElementById('activeQNum').textContent=`Question ${i+1} of ${all.length} · ${q.cat||'Mine'}`;
+  const qt=document.getElementById('activeQText');
+  qt.textContent=q.q; qt.classList.remove('placeholder');
+  document.getElementById('activeAText').textContent=q.a;
+  document.getElementById('answerBox').style.display='none';
+  document.getElementById('revealBtn').textContent='Show Answer';
+  document.getElementById('revealBtn').disabled=false;
+  document.getElementById('markCorrectBtn').disabled=players.length===0;
+  renderQList(); updateProgress();
+}
+function toggleAnswer(){
+  if(activeQ<0) return;
+  answerVisible=!answerVisible;
+  document.getElementById('answerBox').style.display=answerVisible?'block':'none';
+  document.getElementById('revealBtn').textContent=answerVisible?'Hide Answer':'Show Answer';
+}
+function prevQuestion(){
+  const all=filteredQuestions();
+  if(!all.length) return;
+  // skip backwards past used questions
+  let idx=(activeQ-1+all.length)%all.length;
+  selectQuestion(idx);
+}
+function nextQuestion(){
+  const all=filteredQuestions();
+  if(!all.length) return;
+  // find next unused question; wrap around if all used
+  const start=(activeQ+1)%all.length;
+  let idx=start;
+  for(let tries=0;tries<all.length;tries++){
+    if(!usedQs.has(all[idx].q)){ selectQuestion(idx); return; }
+    idx=(idx+1)%all.length;
+  }
+  // all used — just go to next in sequence
+  selectQuestion(start);
+}
+
+function updateRoundQCount(){
+  const el=document.getElementById('roundQCount');
+  if(!el) return;
+  const done = roundQCount;
+  const target = roundTarget;
+  el.textContent = `${done}/${target}`;
+  const rdBtn = document.getElementById('roundDoneBtn');
+  if(done >= target){
+    el.style.color='#4ade80'; el.style.borderColor='#4ade80';
+    el.title=`Round complete! ${target} questions done. Tap to change round size.`;
+    if(rdBtn && round !== 99) rdBtn.style.display='';
+    // Auto-open round-end popup (only once per round, not during Finals)
+    if(!_roundEndPopupShown && round !== 99 && players.length){
+      _roundEndPopupShown = true;
+      setTimeout(showRoundEndPopup, 800);
+    }
+  } else if(done >= target - 2){
+    el.style.color='#f5c842'; el.style.borderColor='#f5c842';
+    el.title=`${target-done} question(s) left this round. Tap to change round size.`;
+    if(rdBtn) rdBtn.style.display='none';
+  } else {
+    el.style.color=''; el.style.borderColor='';
+    el.title=`${target-done} questions left this round. Tap to change round size.`;
+    if(rdBtn) rdBtn.style.display='none';
+  }
+}
+
+// ══════════════════════════════════════════════
+//  PRIZE SCHEDULE — first & last Thursday = $10 cash, middle = 1-week premium
+// ══════════════════════════════════════════════
+function getThursdaysInMonth(year, month){
+  const thursdays = [];
+  const d = new Date(year, month, 1);
+  while(d.getMonth() === month){
+    if(d.getDay() === 4) thursdays.push(new Date(d));
+    d.setDate(d.getDate() + 1);
+  }
+  return thursdays;
+}
+
+function getPrizeForDate(date){
+  const thursdays = getThursdaysInMonth(date.getFullYear(), date.getMonth());
+  if(!thursdays.length) return { type:'cash', label:'💵 $10 Cash' };
+  const first = thursdays[0];
+  const last  = thursdays[thursdays.length - 1];
+  const ds = d => d.toDateString();
+  if(ds(date) === ds(first) || ds(date) === ds(last))
+    return { type:'cash', label:'💵 $10 Cash' };
+  return { type:'premium', label:'⭐ 1-Week Neopoet Premium' };
+}
+
+function getPrizeForTonight(){
+  return getPrizeForDate(new Date());
+}
+
+function fillPrizePlaceholders(text){
+  const prize = getPrizeForTonight().label;
+  return text.replace(/\[FINALS_PRIZE\]/g, prize);
+}
+
+function initScripts(){
+  // Fill [FINALS_PRIZE] in all static script blocks
+  ['script-welcome','script-rules','script-roundend','script-finals','script-dm-reminder'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(!el) return;
+    // Store original template on first run
+    if(!el.dataset.template) el.dataset.template = el.textContent;
+    el.textContent = fillPrizePlaceholders(el.dataset.template);
+  });
+  // Also refresh the winners script (dynamic)
+  refreshWinnersScript();
+  // Show prize badge
+  const badge = document.getElementById('prizeNightBadge');
+  if(badge){
+    const p = getPrizeForTonight();
+    badge.textContent = `Tonight: ${p.label}`;
+    badge.style.background = p.type==='cash' ? 'rgba(245,200,66,0.18)' : 'rgba(130,80,220,0.22)';
+    badge.style.color = p.type==='cash' ? '#f5c842' : '#c084fc';
+  }
+}
+
+function refreshWinnersScript(){
+  const el = document.getElementById('script-winners');
+  if(!el) return;
+  const medals = ['🥇','🥈','🥉'];
+  const sorted = [...players].sort((a,b) => b.score - a.score || a.name.localeCompare(b.name));
+  const top3 = sorted.slice(0, 3);
+  let places = '';
+  for(let i=0; i<3; i++){
+    const p = top3[i];
+    const line = p ? `${medals[i]} ${i===0?'1st':i===1?'2nd':'3rd'} Place: ${p.name} — ${p.score} pt${p.score!==1?'s':''}` : `${medals[i]} ${i===0?'1st':i===1?'2nd':'3rd'} Place: —`;
+    places += line + '\n';
+  }
+  const prize = getPrizeForTonight().label;
+  el.textContent = `🏆 TONIGHT'S TRIVIA WINNERS 🏆\n\nWhat an amazing night — thank you all for playing Theresa's Trivia Thursday! 🎉\n\n${places.trim()}\n\n🏅 Tonight's Finals winner takes home ${prize}!\n\nSee you next Thursday — same time, same place! 🎶`;
+}
+
+function changeRoundTarget(){
+  const val = prompt(`How many questions per round?\n(Current: ${roundTarget})`, roundTarget);
+  if(val === null) return; // cancelled
+  const n = parseInt(val);
+  if(isNaN(n) || n < 1) return;
+  roundTarget = n;
+  updateRoundQCount();
+}
+
+function copyScript(id, btn){
+  const el=document.getElementById(id);
+  if(!el) return;
+  navigator.clipboard.writeText(el.textContent.trim()).then(()=>{
+    btn.textContent='✓ Copied!';
+    setTimeout(()=>{ btn.textContent='📋 Copy'; }, 1800);
+  }).catch(()=>{
+    const ta=document.createElement('textarea');
+    ta.value=el.textContent.trim(); document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    btn.textContent='✓ Copied!';
+    setTimeout(()=>{ btn.textContent='📋 Copy'; }, 1800);
+  });
+}
+
+function copyCurrentQ(){
+  const q=document.getElementById('activeQText');
+  if(!q||q.classList.contains('placeholder')) return;
+  const btn=document.getElementById('copyQBtn');
+  navigator.clipboard.writeText(q.textContent).then(()=>{
+    btn.textContent='✓ Copied!';
+    setTimeout(()=>{ btn.textContent='📋 Copy'; }, 1800);
+  }).catch(()=>{
+    // fallback
+    const ta=document.createElement('textarea');
+    ta.value=q.textContent; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    btn.textContent='✓ Copied!';
+    setTimeout(()=>{ btn.textContent='📋 Copy'; }, 1800);
+  });
+}
+function updateProgress(){
+  const all=filteredQuestions();
+  document.getElementById('qProgress').textContent=`Q ${activeQ>=0?activeQ+1:0} / ${all.length}`;
+}
+
+// Copy single question to clipboard
+function copyQuestion(i){
+  const all=filteredQuestions();
+  const q=all[i]; if(!q) return;
+  navigator.clipboard.writeText(q.q).then(()=>{
+    const btn=document.getElementById('copyqbtn-'+i);
+    if(btn){btn.textContent='✓';btn.classList.add('copied');
+    setTimeout(()=>{btn.textContent='📋';btn.classList.remove('copied');},1500);}
+  }).catch(()=>{ prompt('Copy this question:',q.q); });
+}
+
+// NEW: clear used questions
+function clearUsedQs(){
+  if(!confirm('Reset all used question history? Questions will be available again.')) return;
+  usedQs.clear();
+  try{ localStorage.setItem('ttt_usedQs', JSON.stringify([])); }catch(e){}
+  roundQCount=0; updateRoundQCount();
+  renderQList();
+}
+
+// ══════════════════════════════════════════════
+//  PLAYERS
+// ══════════════════════════════════════════════
+function addPlayer(){
+  const name=document.getElementById('newPlayerName').value.trim();
+  if(!name) return;
+  players.push({name,score:0});
+  document.getElementById('newPlayerName').value='';
+  renderPlayers(); saveGameState();
+  if(activeQ>=0) document.getElementById('markCorrectBtn').disabled=false;
+}
+function changeScore(i,delta){ players[i].score=Math.max(0,players[i].score+delta); renderPlayers(); saveGameState(); }
+function resetScores(){ if(!confirm('Reset all scores to 0?')) return; players.forEach(p=>p.score=0); renderPlayers(); saveGameState(); }
+function removePlayer(i){ players.splice(i,1); renderPlayers(); saveGameState(); }
+
+function markCorrect(){
+  if(!players.length||activeQ<0) return;
+  const existing=document.getElementById('pickerOverlay');
+  if(existing) existing.remove();
+  const overlay=document.createElement('div');
+  overlay.id='pickerOverlay';
+  overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:50;display:flex;align-items:center;justify-content:center;padding:1rem;';
+  const box=document.createElement('div');
+  box.style.cssText='background:linear-gradient(145deg,#2A1550,#1A0F2E);border:1px solid var(--gold);border-radius:16px;padding:1.25rem;max-width:320px;width:100%;';
+  box.innerHTML=`
+    <div style="font-size:0.73rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--gold);margin-bottom:0.7rem;">Who got it right?</div>
+    <div style="display:flex;flex-direction:column;gap:0.38rem;" id="pickerList"></div>
+    <button class="btn btn-outline btn-sm" style="margin-top:0.7rem;width:100%;" onclick="document.getElementById('pickerOverlay').remove()">Cancel</button>
+  `;
+  overlay.appendChild(box); document.body.appendChild(overlay);
+  const list=box.querySelector('#pickerList');
+  const sorted=players.map((p,i)=>({...p,idx:i})).sort((a,b)=>b.score-a.score);
+  sorted.forEach(p=>{
+    const btn=document.createElement('button');
+    btn.className='btn btn-outline';
+    btn.style.cssText='text-align:left;display:flex;justify-content:space-between;align-items:center;width:100%;';
+    btn.innerHTML=`<span>${esc(p.name)}</span><span style="color:var(--gold);font-weight:800;">${p.score} pts</span>`;
+    btn.onclick=()=>{
+      players[p.idx].score++;
+      overlay.remove();
+      // Check if this resolves a tiebreaker
+      if(tbMode && tbCandidates.includes(p.idx)){
+        tbMode=false;
+        // Remove tiebreaker question from myQuestions
+        const ti=myQuestions.findIndex(q=>q._tb);
+        if(ti>=0) myQuestions.splice(ti,1);
+        activeQ=-1;
+        document.getElementById('tbBanner')?.remove();
+        renderPlayers(); saveGameState();
+        // Flash winner
+        const flash=document.createElement('div');
+        flash.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:300;'+
+          'background:linear-gradient(135deg,#7C3AED,#C084FC);color:#fff;'+
+          'font-family:Playfair Display,serif;font-size:1.4rem;font-weight:700;'+
+          'padding:1.2rem 2rem;border-radius:16px;text-align:center;pointer-events:none;'+
+          'box-shadow:0 0 40px rgba(192,132,252,0.5);';
+        flash.innerHTML=`⚡ ${esc(players[p.idx].name)} wins the tie-breaker!<br><span style="font-size:0.85rem;opacity:0.85;">Tap 🏆 Declare Winner to finish</span>`;
+        document.body.appendChild(flash);
+        setTimeout(()=>flash.remove(),3000);
+        // Check if still tied (another question needed)
+        const stillTied=detectTiesAt(1);
+        if(stillTied){
+          setTimeout(()=>{
+            if(confirm('Still tied! Load another tiebreaker question?')) openTiebreaker();
+          },3200);
+        }
+        return;
+      }
+      renderPlayers(); saveGameState();
+    };
+    list.appendChild(btn);
+  });
+}
+
+function copyScores(){
+  if(!players.length){alert('No players yet!');return;}
+  const sorted=[...players].sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
+  const medals=['🥇','🥈','🥉'];
+  const isFinal=round===99;
+  const roundLabel=isFinal ? 'Finals' : `Round ${round}`;
+  const now=new Date();
+  const dateStr=now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  // detect tie for 1st
+  const topScore=sorted[0]?sorted[0].score:0;
+  const tiedCount=sorted.filter(p=>p.score===topScore).length;
+  const hasTie=tiedCount>1;
+  let lines=[
+    `🧠 ✨ THERESA'S TRIVIA THURSDAY ✨ 🧠`,
+    `📅 ${dateStr}`,
+    `📊 ${roundLabel} Standings`,
+    `${'─'.repeat(30)}`,
+  ];
+  sorted.forEach((p,i)=>{
+    const medal=medals[i]||`${i+1}.`;
+    const advTag=(!isFinal&&i<3&&players.length>3)?' ✅':'';
+    const winTag=(isFinal&&i===0&&!hasTie)?' 🏆 WINNER!':'';
+    const tieTag=(isFinal&&hasTie&&i<tiedCount)?' ⚡ TIED':'';
+    const pad=' '.repeat(Math.max(1,20-p.name.length));
+    lines.push(`${medal} ${p.name}${pad}${p.score} pt${p.score!==1?'s':''}${advTag}${winTag}${tieTag}`);
+  });
+  lines.push(`${'─'.repeat(30)}`);
+  if(!isFinal&&players.length>3){
+    lines.push(`✅ = Advancing to Finals`);
+  }
+  if(isFinal&&sorted.length&&!hasTie){
+    lines.push(`🏆 Congratulations to ${sorted[0].name}!`);
+  }
+  if(isFinal&&hasTie){
+    lines.push(`⚡ Tie — Sudden Death tiebreaker needed!`);
+  }
+  const text=lines.join('\n');
+  const btn=document.getElementById('copyScoreBtn');
+  function onCopied(){
+    btn.textContent='✓ Copied!';
+    btn.style.background='var(--green)';
+    setTimeout(()=>{btn.textContent='📋 Share';btn.style.background='';},2500);
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(onCopied).catch(()=>{
+      fallbackCopy(text); onCopied();
+    });
+  } else {
+    fallbackCopy(text); onCopied();
+  }
+}
+function fallbackCopy(text){
+  const ta=document.createElement('textarea');
+  ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try{ document.execCommand('copy'); }catch(e){ prompt('Copy this and paste in chat:',text); }
+  document.body.removeChild(ta);
+}
+
+// Category tracker — shows which cats have been used this session
+let usedCats = new Set();
+function updateCatTracker(cat){
+  if(cat) usedCats.add(cat);
+  renderCatTracker();
+}
+function renderCatTracker(){
+  const el = document.getElementById('catTracker');
+  if(!el) return;
+  // Gather all unique cats from questions
+  const allCats = [...new Set(myQuestions.map(q=>q.cat||'Mine').filter(Boolean))];
+  if(!allCats.length){ el.style.display='none'; return; }
+  el.style.display='block';
+  const tags = allCats.map(c=>`<span class="cat-tag ${usedCats.has(c)?'used':''}">${c}</span>`).join('');
+  el.innerHTML=`<div class="cat-tracker-title">📂 Categories ${usedCats.size?'(✓ = used)':''}</div><div class="cat-tags">${tags}</div>`;
+}
+
+// Detect ties at any cut position (returns {score, indices} if tie exists)
+function detectTiesAt(cutoff){
+  if(!players.length) return null;
+  const sorted=players.map((p,i)=>({...p,idx:i})).sort((a,b)=>b.score-a.score);
+  if(sorted.length<2) return null;
+  const cutScore=sorted[cutoff-1].score;
+  const tied=sorted.filter(p=>p.score===cutScore);
+  if(tied.length>1) return {score:cutScore,players:tied};
+  return null;
+}
+
+function renderPlayers(){
+  const el=document.getElementById('playerList');
+  if(!players.length){ el.innerHTML='<div class="empty"><span class="empty-icon">👥</span>No players yet.</div>'; return; }
+  const sorted=players.map((p,i)=>({...p,idx:i})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
+  const isFinal=round===99;
+  // detect ties for 1st place
+  const tie=detectTiesAt(1);
+  const tiedIndices=tie?new Set(tie.players.map(p=>p.idx)):new Set();
+  el.innerHTML=sorted.map((p,rank)=>{
+    const rs=rank===0?'r1':rank===1?'r2':rank===2?'r3':'';
+    const showAdv=!isFinal&&rank<3&&players.length>3&&!tiedIndices.has(p.idx);
+    const showWin=isFinal&&rank===0&&!tiedIndices.has(p.idx);
+    const showTie=tiedIndices.has(p.idx);
+    return `
+      <div class="player-row ${showAdv?'advancing':''} ${showWin?'winner':''} ${showTie?'tied':''}">
+        <div class="player-rank ${rs}">${rank===0?'🥇':rank===1?'🥈':rank===2?'🥉':rank+1}</div>
+        <div class="player-name">
+          ${showAdv?'<span class="player-tag tag-advance">✓ Adv</span>':''}
+          ${showWin?'<span class="player-tag tag-winner">🏆</span>':''}
+          ${showTie?'<span class="player-tag tag-tie">⚡ Tied</span>':''}
+          ${esc(p.name)}
+        </div>
+        <div class="score-controls">
+          <button class="score-btn minus" onclick="changeScore(${p.idx},-1)">−</button>
+          <span class="score-val">${p.score}</span>
+          <button class="score-btn plus" onclick="changeScore(${p.idx},+1)">+</button>
+          <button class="award-btn" onclick="awardRoundWin('${esc(p.name)}')" title="Award round win (+3 member pts + Finals spot)">🏅+3</button>
+          <button class="btn-red-sm" onclick="removePlayer(${p.idx})">✕</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+  refreshWinnersScript();
+}
+
+// ══════════════════════════════════════════════
+//  HALL OF FAME
+// ══════════════════════════════════════════════
+function renderHallOfFame(){
+  const sec=document.getElementById('hofSection');
+  const list=document.getElementById('hofList');
+  if(!winHistory.length){sec.style.display='none';return;}
+  sec.style.display='block';
+  const rankMedals=['🥇','🥈','🥉'];
+  list.innerHTML=winHistory.slice(0,20).map((w,i)=>{
+    const boardRows=w.players?w.players.map((p,ri)=>`
+      <div style="display:flex;justify-content:space-between;padding:0.18rem 0.5rem;font-size:0.72rem;
+        background:${ri===0?'rgba(77,221,153,0.08)':'transparent'};border-radius:5px;">
+        <span style="color:${ri===0?'#4ddd99':'var(--dim)'};">${rankMedals[ri]||ri+1}  ${esc(p.name)}</span>
+        <span style="color:${ri===0?'#4ddd99':'var(--dim);'};">${p.score} pts</span>
+      </div>`).join(''):'<div style="font-size:0.7rem;color:var(--dim);padding:0.2rem 0.5rem;">No detail saved</div>';
+    const roundInfo=w.rounds?` · ${w.rounds} round${w.rounds!==1?'s':''}` : '';
+    return `
+    <div class="hof-row" style="flex-direction:column;align-items:stretch;cursor:pointer;" onclick="toggleHOFRow(${i})">
+      <div style="display:flex;align-items:center;gap:0.5rem;">
+        <span class="hof-medal">🏆</span>
+        <div class="hof-info">
+          <div class="hof-name">${esc(w.name)}</div>
+          <div class="hof-date">${esc(w.dateFull||w.date)}${roundInfo}</div>
+        </div>
+        <span class="hof-prize">${esc(w.prize||'$10')}</span>
+        <span style="font-size:0.65rem;color:var(--dim);margin-left:0.2rem;" id="hofChev${i}">▼</span>
+      </div>
+      <div id="hofDetail${i}" style="display:none;margin-top:0.4rem;border-top:1px solid var(--border);padding-top:0.4rem;">
+        ${boardRows}
+        <button class="btn btn-outline btn-sm" style="margin-top:0.4rem;width:100%;font-size:0.68rem;" onclick="event.stopPropagation();copyNightSummary(${i})">📋 Copy Summary</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleHOFRow(i){
+  const det=document.getElementById(`hofDetail${i}`);
+  const chev=document.getElementById(`hofChev${i}`);
+  if(!det) return;
+  const open=det.style.display==='none';
+  det.style.display=open?'block':'none';
+  if(chev) chev.textContent=open?'▲':'▼';
+}
+
+function copyNightSummary(i){
+  const w=winHistory[i];
+  if(!w) return;
+  const medals=['🥇','🥈','🥉'];
+  const board=w.players?w.players.map((p,ri)=>`${medals[ri]||`${ri+1}.`} ${p.name} — ${p.score} pts`).join('\n'):'(no detail)';
+  const roundLine=w.rounds?`Rounds played: ${w.rounds}\n`:'';
+  const txt=`🏆 Theresa's Trivia Thursday\n${w.dateFull||w.date}\n\nWINNER: ${w.name} (${w.score} pts)\nPrize: ${w.prize||'$10'}\n\n${roundLine}\nFINAL SCORES:\n${board}`;
+  navigator.clipboard.writeText(txt).then(()=>{
+    const btn=event.target;
+    btn.textContent='✓ Copied!'; btn.style.color='var(--green)';
+    setTimeout(()=>{btn.textContent='📋 Copy Summary';btn.style.color='';},2000);
+  }).catch(()=>alert(txt));
+}
+
+function toggleHOF(){
+  hofOpen=!hofOpen;
+  document.getElementById('hofList').style.display=hofOpen?'flex':'none';
+  document.getElementById('hofToggle').classList.toggle('open',hofOpen);
+}
+
+// NEW: record a win from the winner modal
+function recordWin(){
+  const sorted=[...players].sort((a,b)=>b.score-a.score);
+  if(!sorted.length) return;
+  const winner=sorted[0];
+  const now=new Date();
+  const dateStr=now.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+  const dateShort=now.toLocaleDateString('en-US',{month:'short',year:'numeric'});
+  // Save full scoreboard with the record
+  const fullBoard=sorted.map(p=>({name:p.name,score:p.score}));
+  winHistory.unshift({
+    name:winner.name,
+    date:dateShort,
+    dateFull:dateStr,
+    prize:'$10',
+    score:winner.score,
+    rounds:round,
+    players:fullBoard
+  });
+  saveHistory();
+  renderHallOfFame();
+  // Winning the $10 resets that member's points balance to zero
+  resetMemberPoints(winner.name);
+  const btn=document.getElementById('recordWinBtn');
+  btn.textContent='✓ Recorded!';
+  btn.style.background='var(--green)';
+  btn.disabled=true;
+}
+
+// ══════════════════════════════════════════════
+//  TIE-BREAKER
+// ══════════════════════════════════════════════
+function openTiebreaker(){
+  // Auto-detect tied players for 1st
+  const tie=detectTiesAt(1);
+  if(!tie){
+    // Manual mode: open the old step-1 UI
+    _openTiebreakerManual(); return;
+  }
+  // Auto mode: load a random question and start immediately
+  tbMode=true;
+  tbCandidates=tie.players.map(p=>p.idx);
+  _loadTiebreakerQuestion();
+  closeTiebreaker(); // close overlay if open
+  // Show banner
+  _showTBBanner(tie.players.map(p=>p.name));
+}
+
+function _loadTiebreakerQuestion(){
+  // Pick a random question from LIBRARY not already used
+  const allQ=[];
+  LIBRARY.forEach(cat=>cat.questions.forEach(q=>allQ.push({...q,cat:cat.cat})));
+  const unused=allQ.filter(q=>![...usedQs].includes(q.q));
+  const pool=unused.length?unused:allQ;
+  const pick=pool[Math.floor(Math.random()*pool.length)];
+  // Load it into the active question slot as a "virtual" question
+  // Add it to myQuestions temporarily
+  const tbQ={q:'⚡ TIEBREAKER: '+pick.q, a:pick.a, cat:pick.cat||'Tiebreaker', _tb:true};
+  myQuestions.unshift(tbQ);
+  activeQ=0; answerVisible=false;
+  document.getElementById('activeQNum').textContent='⚡';
+  document.getElementById('activeQText').textContent=tbQ.q;
+  document.getElementById('activeQText').classList.remove('placeholder');
+  document.getElementById('answerBox').style.display='none';
+  document.getElementById('activeAText').textContent=tbQ.a;
+  document.getElementById('revealBtn').disabled=false;
+  document.getElementById('markCorrectBtn').disabled=false;
+  renderQList();
+}
+
+function _showTBBanner(names){
+  const existing=document.getElementById('tbBanner');
+  if(existing) existing.remove();
+  const banner=document.createElement('div');
+  banner.id='tbBanner';
+  banner.style.cssText='position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:200;'+
+    'background:linear-gradient(135deg,#7C3AED,#C084FC);color:#fff;'+
+    'font-family:Playfair Display,serif;font-size:0.9rem;font-weight:700;'+
+    'padding:0.5rem 1.2rem;border-radius:20px;text-align:center;'+
+    'box-shadow:0 0 20px rgba(192,132,252,0.6);pointer-events:none;';
+  banner.innerHTML=`⚡ SUDDEN DEATH — ${names.join(' vs ')} — Mark correct to decide!`;
+  document.body.appendChild(banner);
+}
+
+function _openTiebreakerManual(){
+  tbStep=1; tbCandidates=[];
+  const overlay=document.getElementById('tbOverlay');
+  const content=document.getElementById('tbContent');
+  document.getElementById('tbSubtitle').textContent='Check the players in the tie-breaker, then hit Start.';
+  const sorted=players.map((p,i)=>({...p,idx:i})).sort((a,b)=>b.score-a.score);
+  content.innerHTML=`
+    <div class="tb-step-label">Step 1 — Select Tied Players</div>
+    <div class="tb-check-list">
+      ${sorted.map(p=>`
+        <div class="tb-check-row" onclick="toggleTBCheck(${p.idx},this)">
+          <input type="checkbox" id="tbc-${p.idx}" onchange="syncTBCheck(${p.idx},this)">
+          <label for="tbc-${p.idx}">${esc(p.name)}</label>
+          <span class="tb-score">${p.score} pts</span>
+        </div>
+      `).join('')}
+    </div>
+    <button class="src-fetch-btn" style="margin-top:0;" onclick="startSuddenDeath()">⚡ Start Sudden Death →</button>
+  `;
+  overlay.classList.add('open');
+}
+
+function toggleTBCheck(idx, row){
+  const cb=row.querySelector('input[type=checkbox]');
+  cb.checked=!cb.checked;
+}
+function syncTBCheck(idx, cb){}
+
+function startSuddenDeath(){
+  const checks=document.querySelectorAll('#tbContent input[type=checkbox]:checked');
+  tbCandidates=[];
+  checks.forEach(cb=>{
+    const idx=parseInt(cb.id.replace('tbc-',''));
+    tbCandidates.push(idx);
+  });
+  if(tbCandidates.length<2){
+    alert('Select at least 2 players for the tie-breaker.');return;
+  }
+  tbStep=2;
+  document.getElementById('tbSubtitle').textContent='Read a question aloud. Tap the player who answers first and correctly.';
+  const content=document.getElementById('tbContent');
+  const tbPlayers=tbCandidates.map(idx=>players[idx]);
+  content.innerHTML=`
+    <div class="tb-step-label">Step 2 — First Correct Answer Wins</div>
+    <div class="tb-players">
+      ${tbPlayers.map((p,i)=>`
+        <div style="display:flex;align-items:center;justify-content:space-between;
+          padding:0.7rem 1rem;border-radius:10px;border:1px solid rgba(192,132,252,0.35);
+          background:rgba(120,50,200,0.12);">
+          <span style="font-size:0.9rem;font-weight:600;color:var(--cream);">${esc(p.name)}</span>
+          <button class="tb-win" onclick="tiebreakerWin(${tbCandidates[i]})">🏆 Winner!</button>
+        </div>
+      `).join('')}
+    </div>
+    <div style="font-size:0.73rem;color:var(--dim);text-align:center;margin-top:0.25rem;">
+      Pick the first player to answer correctly
+    </div>
+  `;
+}
+
+function tiebreakerWin(playerIdx){
+  const winner=players[playerIdx];
+  // Give winner a point for winning tiebreaker
+  players[playerIdx].score++;
+  closeTiebreaker();
+  renderPlayers(); saveGameState();
+  // Auto-award finalist + 3 member pts (tiebreaker decided the round winner)
+  if(round !== 99){
+    const key = memberDBKey(winner.name);
+    const alreadyFinalist = memberDB[key] && memberDB[key].finalsWeek != null;
+    if(!alreadyFinalist) awardRoundWin(winner.name);
+  }
+  // Flash a congratulation
+  const flash=document.createElement('div');
+  flash.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:300;'+
+    'background:linear-gradient(135deg,#7C3AED,#C084FC);color:#fff;'+
+    'font-family:Playfair Display,serif;font-size:1.5rem;font-weight:700;'+
+    'padding:1.2rem 2rem;border-radius:16px;text-align:center;pointer-events:none;'+
+    'box-shadow:0 0 40px rgba(192,132,252,0.5);';
+  flash.innerHTML=`⚡ ${esc(winner.name)} wins the tie-breaker! +1 point`;
+  document.body.appendChild(flash);
+  setTimeout(()=>flash.remove(),2500);
+}
+
+function closeTiebreaker(){
+  document.getElementById('tbOverlay').classList.remove('open');
+  tbStep=0; tbCandidates=[];
+}
+
+// ══════════════════════════════════════════════
+//  TIMER
+// ══════════════════════════════════════════════
+let timerMax=45,timerLeft=45,timerRunning=false,timerInterval=null;
+function toggleTimer(){ timerRunning?pauseTimer():startTimer(); }
+function startTimer(){
+  if(timerLeft<=0) resetTimer();
+  timerRunning=true;
+  document.getElementById('timerStartBtn').textContent='⏸ Pause';
+  timerInterval=setInterval(()=>{
+    timerLeft--; renderTimer();
+    if(timerLeft<=0){
+      clearInterval(timerInterval); timerRunning=false;
+      document.getElementById('timerStartBtn').textContent='▶ Start';
+      const d=document.getElementById('timerDisplay');
+      d.textContent='DONE'; setTimeout(()=>{d.textContent='0';},1200);
+    }
+  },1000);
+}
+function pauseTimer(){ clearInterval(timerInterval); timerRunning=false; document.getElementById('timerStartBtn').textContent='▶ Start'; }
+function resetTimer(){ pauseTimer(); timerLeft=timerMax; renderTimer(); }
+function adjustTimer(delta){ pauseTimer(); timerMax=Math.max(10,Math.min(120,timerMax+delta)); timerLeft=timerMax; renderTimer(); }
+function renderTimer(){
+  const pct=timerMax>0?(timerLeft/timerMax)*100:0;
+  const d=document.getElementById('timerDisplay');
+  const f=document.getElementById('timerFill');
+  d.textContent=timerLeft; f.style.width=pct+'%';
+  const danger=timerLeft<=5,warn=timerLeft<=10&&!danger;
+  d.className='timer-display'+(danger?' danger':warn?' warning':'');
+  f.className='timer-fill'+(danger?' danger':warn?' warning':'');
+}
+
+// ══════════════════════════════════════════════
+//  ROUNDS
+// ══════════════════════════════════════════════
+function applyRoundUI(){
+  const isFinal = round === 99;
+  document.getElementById('roundTitle').textContent = isFinal ? '🏆 Finals Round' : `Round ${round}`;
+  document.getElementById('roundDesc').textContent = isFinal ? 'Finals — highest total score wins $10!' : 'Points carry over — highest total at the end wins!';
+  document.getElementById('navRoundLabel').textContent = isFinal ? 'Finals' : `Round ${round}`;
+  document.getElementById('nextRoundBtn').textContent = isFinal ? '🏆 Declare Winner' : `Next Round →`;
+}
+function promptNextRound(){
+  const sorted=[...players].sort((a,b)=>b.score-a.score);
+  // "Declare Winner" mode — show winner modal
+  if(round===99){
+    if(!sorted.length){alert('No players added yet!');return;}
+    // detect tie for 1st
+    const topScore=sorted[0].score;
+    const tiedForFirst=sorted.filter(p=>p.score===topScore);
+    const isTie=tiedForFirst.length>1;
+    document.getElementById('winnerName').textContent=isTie
+      ? tiedForFirst.map(p=>p.name).join(' & ')
+      : sorted[0].name;
+    document.getElementById('winnerScore').textContent=`Total score: ${topScore} points`;
+    const notice=document.getElementById('winnerTieNotice');
+    const tieBtn=document.getElementById('winnerTieBtn');
+    const rb=document.getElementById('recordWinBtn');
+    rb.textContent='🏅 Record Win'; rb.style.background=''; rb.disabled=false;
+    if(isTie){
+      notice.style.display='block';
+      notice.textContent=`⚡ Tie for 1st! Use Sudden Death to pick one winner.`;
+      tieBtn.style.display='';
+    } else {
+      notice.style.display='none';
+      tieBtn.style.display='none';
+    }
+    document.getElementById('winnerModal').classList.add('open'); return;
+  }
+  // Normal next round — just advance round number, keep scores
+  document.getElementById('modalIcon').textContent='🎯';
+  document.getElementById('modalTitle').textContent=`Start Round ${round+1}?`;
+  const leader = sorted[0] ? `${sorted[0].name} leads with ${sorted[0].score} pts.` : '';
+  document.getElementById('modalBody').textContent=`Points carry over — no reset! ${leader} Next round starts fresh questions.`;
+  document.getElementById('modalConfirmBtn').textContent=`Round ${round+1} →`;
+  document.getElementById('nextRoundModal').classList.add('open');
+}
+function confirmNextRound(){
+  closeModal(); round++;
+  // ⚠️ Scores are NOT reset — points carry over all night
+  activeQ=-1; answerVisible=false;
+  roundQCount=0; _roundEndPopupShown=false; updateRoundQCount(); // usedQs intentionally NOT cleared — no repeats all night
+  document.getElementById('activeQNum').textContent='—';
+  document.getElementById('activeQText').textContent='Select a question from the list below.';
+  document.getElementById('activeQText').classList.add('placeholder');
+  document.getElementById('answerBox').style.display='none';
+  document.getElementById('revealBtn').disabled=true;
+  document.getElementById('markCorrectBtn').disabled=true;
+  applyRoundUI(); renderQList(); renderPlayers(); updateProgress(); saveGameState();
+}
+function closeModal(){ document.querySelectorAll('.modal-overlay').forEach(m=>m.classList.remove('open')); }
+function newMonth(){
+  if(!confirm('Start a fresh month? Clears players and scores.')) return;
+  round=1; players=[]; activeQ=-1; answerVisible=false;
+  usedQs.clear(); _roundEndPopupShown=false;
+  applyRoundUI(); renderQList(); renderPlayers(); updateProgress();
+  document.getElementById('winnerModal').classList.remove('open');
+  document.getElementById('activeQNum').textContent='—';
+  document.getElementById('activeQText').textContent='Select a question from the list below.';
+  document.getElementById('activeQText').classList.add('placeholder');
+  document.getElementById('answerBox').style.display='none';
+  document.getElementById('revealBtn').disabled=true;
+  document.getElementById('markCorrectBtn').disabled=true;
+}
+
+// ══════════════════════════════════════════════
+//  ROUND-END POPUP
+// ══════════════════════════════════════════════
+
+function getFinalistNames(){
+  return Object.entries(memberDB)
+    .filter(([k,v]) => v.finalsWeek != null)
+    .map(([k]) => k);
+}
+
+function showRoundEndPopup(){
+  const sorted = [...players].map((p,i)=>({...p,idx:i})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
+  const roundLabel = round===99 ? 'Finals' : `Round ${round}`;
+  document.getElementById('roundEndTitle').textContent = `${roundLabel} Complete! 🎉`;
+
+  const winnerEl = document.getElementById('roundEndWinner');
+  if(sorted.length && round !== 99){
+    const topScore = sorted[0].score;
+    const tiedForFirst = sorted.filter(p => p.score === topScore);
+    const hasTie = tiedForFirst.length > 1;
+    if(!hasTie){
+      // Auto-award finalist + 3 pts (unless already a finalist this cycle)
+      const key = memberDBKey(sorted[0].name);
+      const alreadyFinalist = memberDB[key] && memberDB[key].finalsWeek != null;
+      if(!alreadyFinalist){
+        awardRoundWin(sorted[0].name);
+      }
+      winnerEl.innerHTML = `🏅 <strong>${esc(sorted[0].name)}</strong> wins the round! +3 pts — added to Finals ✅`;
+    } else {
+      winnerEl.innerHTML = `⚡ <span style="color:#fca5a5;">Tie for 1st!</span> Close this, run the Tie-Breaker, then re-open scores.`;
+    }
+  } else {
+    winnerEl.textContent = '';
+  }
+
+  renderRoundEndScores();
+  document.getElementById('roundEndModal').classList.add('open');
+}
+
+function renderRoundEndScores(){
+  const el = document.getElementById('roundEndScores');
+  if(!players.length){ el.innerHTML='<div style="color:var(--dim);text-align:center;padding:0.5rem;">No players yet.</div>'; return; }
+  const sorted = [...players].map((p,i)=>({...p,idx:i})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
+  const medals = ['🥇','🥈','🥉'];
+  el.innerHTML = sorted.map((p,rank) => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:0.5rem 0.7rem;
+      background:rgba(255,255,255,0.05);border-radius:9px;border:1px solid rgba(255,255,255,0.08);">
+      <span style="font-size:1rem;font-weight:600;color:var(--cream);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+        ${medals[rank]||`${rank+1}.`} ${esc(p.name)}
+      </span>
+      <div style="display:flex;align-items:center;gap:0.4rem;flex-shrink:0;margin-left:0.5rem;">
+        <button onclick="roundEndAdjust(${p.idx},-1)"
+          style="width:44px;height:44px;font-size:1.5rem;font-weight:900;line-height:1;
+            background:rgba(239,68,68,0.25);border:1.5px solid rgba(239,68,68,0.5);
+            color:#fca5a5;border-radius:9px;cursor:pointer;touch-action:manipulation;">−</button>
+        <span id="reScore-${p.idx}"
+          style="min-width:42px;text-align:center;font-size:1.1rem;font-weight:800;color:var(--gold);">
+          ${p.score}
+        </span>
+        <button onclick="roundEndAdjust(${p.idx},+1)"
+          style="width:44px;height:44px;font-size:1.5rem;font-weight:900;line-height:1;
+            background:rgba(77,221,153,0.2);border:1.5px solid rgba(77,221,153,0.4);
+            color:#4ddd99;border-radius:9px;cursor:pointer;touch-action:manipulation;">+</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function roundEndAdjust(idx, delta){
+  if(!players[idx]) return;
+  players[idx].score = Math.max(0, players[idx].score + delta);
+  const el = document.getElementById(`reScore-${idx}`);
+  if(el) el.textContent = players[idx].score;
+  saveGameState();
+}
+
+function copyRoundEndMsg(type, btn){
+  let text = '';
+  if(type === 'intermission'){
+    text = 'Quick intermission! Your host is tallying up the scores and doing a little office work. Back in a moment, don\'t go anywhere!';
+  } else if(type === 'standings'){
+    const sorted = [...players].sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
+    const medals = ['🥇','🥈','🥉'];
+    const roundLabel = round===99 ? 'Finals' : `Round ${round}`;
+    const dateStr = new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+    const lines = [
+      `🧠 ✨ THERESA'S TRIVIA THURSDAY ✨ 🧠`,
+      `📅 ${dateStr}`,
+      `📊 ${roundLabel} Standings`,
+      `${'─'.repeat(30)}`,
+    ];
+    sorted.forEach((p,i)=>{
+      const medal = medals[i]||`${i+1}.`;
+      lines.push(`${medal} ${p.name}   ${p.score} pt${p.score!==1?'s':''}`);
+    });
+    lines.push(`${'─'.repeat(30)}`);
+    text = lines.join('\n');
+  } else if(type === 'finalist'){
+    const names = getFinalistNames();
+    const nameStr = names.length ? names.join(', ') : '[no finalists yet]';
+    text = `Finalists, please stay until the end of the room! The final round is coming up and $10 is up for grabs. Congratulations to ${nameStr}, you're in. Don't go anywhere!`;
+  }
+
+  const origText = btn.textContent;
+  const origBg = btn.style.background;
+  function onCopied(){
+    btn.textContent = '✓ Copied!';
+    btn.style.background = 'var(--green)';
+    btn.style.color = '';
+    setTimeout(()=>{ btn.textContent=origText; btn.style.background=origBg; }, 2500);
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(onCopied).catch(()=>{ fallbackCopy(text); onCopied(); });
+  } else { fallbackCopy(text); onCopied(); }
+}
+
+function closeRoundEndModal(){
+  document.getElementById('roundEndModal').classList.remove('open');
+  renderPlayers();
+  saveGameState();
+}
+
+// ══════════════════════════════════════════════
+//  UTIL + INIT
+// ══════════════════════════════════════════════
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ══════════════════════════════════════════════
+//  FIREBASE REAL-TIME SYNC
+// ══════════════════════════════════════════════
+
+function switchMobilePanel(panel){
+  const qPanel = document.getElementById('gp-questions');
+  const sPanel = document.getElementById('gp-scores');
+  const tabs = document.querySelectorAll('.mobile-ptab');
+  if(panel === 'questions'){
+    qPanel.classList.add('mobile-active');
+    sPanel.classList.remove('mobile-active');
+    tabs[0].classList.add('active');
+    tabs[1].classList.remove('active');
+  } else {
+    sPanel.classList.add('mobile-active');
+    qPanel.classList.remove('mobile-active');
+    tabs[1].classList.add('active');
+    tabs[0].classList.remove('active');
+  }
+}
+
+// Load saved state from localStorage
+loadHistory();
+loadGameState();
+
+// Only use demo data if nothing is saved yet
+if(!players.length && !myQuestions.length){
+  players=[
+    {name:'Marcus',score:2},{name:'Diane',score:1},
+    {name:'Keisha',score:3},{name:'Tony',score:1},{name:'Renee',score:0},
+  ];
+  myQuestions=[
+    {q:"In what year did the Berlin Wall fall?",a:"1989",cat:"🌍 World History"},
+    {q:"What 1994 movie features a man saying 'Life is like a box of chocolates'?",a:"Forrest Gump",cat:"🎬 90s Movies"},
+    {q:"On Friends, what was the name of Ross's pet monkey?",a:"Marcel",cat:"📺 Sitcoms"},
+    {q:"Who sang 'Baby One More Time' in 1998?",a:"Britney Spears",cat:"🎵 Music"},
+    {q:"What is the largest organ in the human body?",a:"Skin",cat:"🔬 Science & Nature"},
+  ];
+}
+
+applyRoundUI(); renderQList(); renderPlayers(); updateProgress(); updateMyQCount();
+renderHallOfFame(); renderCatTracker(); renderMemberTab(); initScripts();
+if(myQuestions.length) selectQuestion(0);
+
+console.log('TTT loaded');
+
+// ══════════════════════════════════════════════
+//  FIREBASE SYNC — auto-push on every save
+// ══════════════════════════════════════════════
+let lastPushTs = 0;
+let _syncApplying = false; // prevent pushSync during listener apply
+
+function setSyncDot(msg, color){
+  const el=document.getElementById('syncDot');
+  if(el){ el.textContent=msg; el.style.color=color||'var(--gold)'; }
+}
+
+function initSync(){
+  try{
+    const cfg={
+      apiKey:"AIzaSyA1Vk4qLQ8mdA6HR1TxOWQpcFtV_7tmZJ4",
+      databaseURL:"https://theresastrivia-default-rtdb.firebaseio.com",
+      projectId:"theresastrivia",
+      appId:"1:731883083200:web:9fca0812dacd6542de6425"
+    };
+    firebase.initializeApp(cfg);
+    const ref=firebase.database().ref('game');
+    window._syncRef=ref;
+    setSyncDot('🔄 Connecting…','var(--gold)');
+    ref.on('value', snap=>{
+      const d=snap.val();
+      if(!d) return;
+      if(d.updatedAt && d.updatedAt===lastPushTs) return; // ignore own echo
+      _syncApplying=true;
+      if(Array.isArray(d.players)) players=d.players;
+      if(d.round!=null) round=parseInt(d.round)||1;
+      if(d.activeQ!=null) activeQ=parseInt(d.activeQ);
+      if(d.answerVisible!=null) answerVisible=!!d.answerVisible;
+      if(d.winHistory) winHistory=d.winHistory;
+      if(Array.isArray(d.myQuestions)) myQuestions=d.myQuestions;
+      if(Array.isArray(d.addedToGame)) addedToGame=new Set(d.addedToGame);
+      if(Array.isArray(d.usedQs)) usedQs=new Set(d.usedQs);
+      if(d.memberDB && typeof d.memberDB==='object'){
+        const clean=Object.fromEntries(
+          Object.entries(d.memberDB).filter(([k,v])=>v && typeof v==='object' && 'points' in v)
+        );
+        const merged=mergeDuplicateMembers(clean);
+        const hadDupes=Object.keys(clean).length !== Object.keys(merged).length;
+        memberDB=merged;
+        // If we merged duplicates, write clean data back to Firebase immediately
+        if(hadDupes){
+          _syncApplying=false; // allow push
+          try{ localStorage.setItem('ttt_memberDB', JSON.stringify(memberDB)); }catch(e){}
+          pushSync();
+          _syncApplying=true;
+        }
+      }
+      if(d.cycleWeek!=null) cycleWeek=parseInt(d.cycleWeek)||1;
+      if(Array.isArray(d.prizes) && d.prizes.length) prizes=d.prizes;
+      if(d.roundQCount!=null) roundQCount=parseInt(d.roundQCount)||0;
+      if(d.roundTarget!=null) roundTarget=parseInt(d.roundTarget)||10;
+      if(d.tbMode!=null) tbMode=!!d.tbMode;
+      if(Array.isArray(d.tbCandidates)) tbCandidates=d.tbCandidates;
+      renderPlayers(); applyRoundUI(); renderHallOfFame(); updateProgress();
+      renderQList(); renderMyQList(); updateMyQCount(); renderCatTracker(); renderMemberTab();
+      updateRoundQCount();
+      _syncApplying=false;
+      setSyncDot('🟢 Live','#4ade80');
+    });
+    firebase.database().ref('.info/connected').on('value', snap=>{
+      setSyncDot(snap.val()?'🟢 Live':'🔴 Offline', snap.val()?'#4ade80':'#f87171');
+    });
+  }catch(e){
+    console.warn('Sync init failed:',e);
+    setSyncDot('⚫ Local','#6b7280');
+  }
+}
+
+function pushSync(){
+  if(_syncApplying) return; // don't push while applying remote data
+  const ref=window._syncRef;
+  if(!ref) return;
+  lastPushTs=Date.now();
+  const payload={
+    players:players||[],
+    round,
+    activeQ,
+    answerVisible,
+    winHistory,
+    memberDB,
+    cycleWeek,
+    prizes,
+    roundQCount,
+    roundTarget,
+    tbMode,
+    tbCandidates,
+    myQuestions:myQuestions||[],
+    addedToGame:[...addedToGame],
+    usedQs:[...usedQs],
+    updatedAt:lastPushTs
+  };
+  ref.set(payload).catch(e=>console.warn('Sync write error:',e));
+}
+
+// pushSync() is called directly inside saveGameState, saveHistory, saveMemberDB
+
+initSync();
+</script>
+</body>
+</html>
